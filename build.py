@@ -2,7 +2,7 @@ import os
 d = os.path.dirname(os.path.abspath(__file__))
 r = lambda p: open(os.path.join(d, p), encoding='utf-8').read()
 t = r('src/template.html')
-for k, p in [('CSS', 'src/style.css'), ('CORE', 'src/core.js'), ('MINI', 'src/minigames.js'), ('SHARED', 'src/shared.js'), ('GAME', 'src/game.js'), ('AUDIO', 'src/audio.js'), ('NET', 'src/net.js'), ('RENDER', 'src/render.js'), ('GL3D', 'src/gl3d.js'), ('MODELLOAD', 'src/modelload.js'), ('ICONS', 'src/icons.js'), ('CAKE3D', 'src/cake3d.js'), ('ITEMS3D', 'src/items3d.js'), ('INVVIEW', 'src/invview.js'), ('UI', 'src/ui.js')]:
+for k, p in [('CSS', 'src/style.css'), ('CORE', 'src/core.js'), ('MINI', 'src/minigames.js'), ('SHARED', 'src/shared.js'), ('PRED', 'src/pred.js'), ('GAME', 'src/game.js'), ('AUDIO', 'src/audio.js'), ('NET', 'src/net.js'), ('RENDER', 'src/render.js'), ('GL3D', 'src/gl3d.js'), ('MODELLOAD', 'src/modelload.js'), ('ICONS', 'src/icons.js'), ('CAKE3D', 'src/cake3d.js'), ('ITEMS3D', 'src/items3d.js'), ('INVVIEW', 'src/invview.js'), ('UI', 'src/ui.js')]:
     t = t.replace('{{%s}}' % k, r(p).replace('</script>', '<\\/script>'))
 import base64
 ff = ''
@@ -20,7 +20,11 @@ gp = os.path.join(d, 'assets/char.glb')   # ถ้ามีไฟล์ตัว
 t = t.replace('{{CHARGLB}}', ('window.CHAR_GLB="%s";' % base64.b64encode(open(gp, 'rb').read()).decode()) if os.path.exists(gp) else '')
 t = t.replace('{{CAKEWS}}', ('window.CAKE_WS=%s;' % repr(os.environ['CAKE_WS'])) if os.environ.get('CAKE_WS') else '')
 os.makedirs(os.path.join(d, 'dist'), exist_ok=True)
-VER = '1.0.0'
+VER = '1.0.1'
+import hashlib
+_h = hashlib.md5()
+for _n in ['game.js', 'core.js', 'shared.js', 'minigames.js']: _h.update(open(os.path.join(d, 'src', _n), 'rb').read())
+t = t.replace('{{SRVH}}', _h.hexdigest()[:8])
 rel = t.replace('{{VER}}', VER).replace('</style>', '.devbtn{display:none!important}</style>', 1)   # รุ่นปล่อยจริง: ซ่อนปุ่มทดสอบ/เล่นคนเดียว
 dbg = t.replace('{{VER}}', VER + ' DEBUG')                                                         # รุ่นแก้บั๊ก: มีปุ่มทดสอบครบ
 open(os.path.join(d, 'dist/index.html'), 'w', encoding='utf-8').write(rel)

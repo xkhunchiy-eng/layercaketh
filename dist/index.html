@@ -481,7 +481,7 @@ body.mg3d #mgtestbar{position:fixed;left:50%;bottom:14px;transform:translateX(-5
 #gitems .invpill{width:90px;height:90px}
 #gitems .invpill img{width:80px;height:80px}
 .hr-row{font-size:1.5rem}
-body.mg3d #mgprepbar{left:auto;right:16px;bottom:14px;transform:none;text-align:right}
+body.mg3d #mgprepbar{left:auto;right:16px;bottom:150px;transform:none;text-align:right}
 body.mg3d #mgprepbar .readybtn{width:230px;font-size:1.05rem;padding:8px 10px}
 body.mg3d #mgprepinfo{font-size:.85rem;max-width:230px;margin-left:auto}
 body.mg3d #mgtestbar{left:auto;right:16px;bottom:14px;transform:none;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
@@ -537,7 +537,8 @@ body:has(#m-start.on) .titlebox small{color:#ffe3f0}
     <button id="btn-itemtest" class="solobtn devbtn" style="top:calc(56% + 138px)">ทดสอบไอเทมบนกระดาน (บอท 2 คน)</button>
     <button id="btn-mgtest" class="solobtn devbtn" style="top:calc(56% + 186px)">ห้องทดสอบมินิเกม</button>
     <button id="btn-ittest" class="solobtn devbtn" style="top:calc(56% + 234px)">ห้องทดสอบไอเทม</button>
-    <div id="ver">ver. 1.0.0</div>
+    <div id="ver">ver. 1.0.1</div>
+    <script>window.SRV_HASH="c0272430";</script>
     <button id="btn-music" class="musicbtn" title="เปิด/ปิดเพลง">♫</button>
   </div>
   <div id="m-char" class="mpage">
@@ -1614,7 +1615,7 @@ body:has(#m-start.on) .titlebox small{color:#ffe3f0}
     if (!i || typeof i !== 'object') return;
     var x = clamp(num(i.x), -1, 1), y = clamp(num(i.y), -1, 1), l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
-    p.ix = x; p.iy = y; p.a = !!i.a;
+    if (i.a && !p.a) p.pe = (p.pe || 0) + 1; p.ix = x; p.iy = y; p.a = !!i.a;
     if (i.ax !== undefined) { p.ax = clamp(num(i.ax), 74, 406); p.ay = clamp(num(i.ay), 190, 390); }
   }
   function byslot(P, s) { for (var i = 0; i < P.length; i++) if (P[i].slot === s) return P[i]; return null; }
@@ -1866,8 +1867,8 @@ body:has(#m-start.on) .titlebox small{color:#ffe3f0}
       if (sim.done) return; sim.time += dt;
       if (sim.pause > 0) { sim.pause -= dt; if (sim.pause <= 0) { if (sim.round >= ROUNDS) sim.done = true; else newRound(); } return; }
       var c = cur(); if (!c) { sim.done = true; return; }
-      if (c.a && !c.prev) { sim.pressure++; sim.presses++; if (sim.pressure >= sim.thr) explode(c.slot); }
-      sim.P.forEach(function (p) { p.prev = p.a; });
+      var np = c.pe || 0; sim.P.forEach(function (p) { p.pe = 0; p.prev = p.a; });
+      for (var k = 0; k < np && sim.boom < 0; k++) { sim.pressure++; sim.presses++; if (sim.pressure >= sim.thr) explode(c.slot); }
       if (sim.boom < 0) {
         sim.tt -= dt;
         if (sim.tt <= 0) {
@@ -1912,9 +1913,9 @@ body:has(#m-start.on) .titlebox small{color:#ffe3f0}
       sim.rt -= dt;
       sim.P.forEach(function (p) {
         p.cd = Math.max(0, p.cd - dt); p.hit = Math.max(0, p.hit - dt);
-        if (role(p) === 1) { if (p.a && !p.prev && p.cd <= 0) { p.cd = CD; sim.shots.push({ x: p.ax, y: p.ay, t: 0, by: p.slot }); } }
+        if (role(p) === 1) { if ((p.pe > 0 || (p.a && !p.prev)) && p.cd <= 0) { p.cd = CD; sim.shots.push({ x: p.ax, y: p.ay, t: 0, by: p.slot }); } }
         else if (p.hit <= 0) { p.x = clamp(p.x + p.ix * 175 * dt, DXr[0], DXr[1]); p.y = clamp(p.y + p.iy * 175 * dt, DYr[0], DYr[1]); }
-        p.prev = p.a;
+        p.prev = p.a; p.pe = 0;
       });
       sim.shots.forEach(function (sh) {
         sh.t += dt;
@@ -2951,6 +2952,7 @@ if (typeof module === 'object' && module.exports) module.exports = (typeof self 
   function seq(c, b, t, notes, type, v, d, o) { notes.forEach(function (m, i) { tone(c, b, t + i * d, hz(m), d * 1.6, v, type, o); }); }
   var SFX = {
     click: function (c, b, t) { tone(c, b, t, 1500, 0.05, 0.1, 'square', { f2: 900, att: 0.001 }); },
+    pump: function (c, b, t) { tone(c, b, t, 260, 0.09, 0.22, 'square', { f2: 520, lp: 2400, att: 0.002 }); noise(c, b, t, 0.05, 0.12, 'bandpass', 1800, 2); },
     ready: function (c, b, t) { seq(c, b, t, [76, 83], 'square', 0.08, 0.07); },
     join: function (c, b, t) { seq(c, b, t, [72, 79, 84], 'triangle', 0.12, 0.06); },
     dice: function (c, b, t) {
@@ -4493,7 +4495,7 @@ var Cake3D = (function () {
       for (var i = 0; i < pn; i++) { var a = i / pn * 6.2832; R.draw(self.pipe, M4.mul(M4.translate(Math.cos(a) * Rw * 0.985, 0.05, Math.sin(a) * Rw * 0.985), M4.scale(1, 0.75, 1)), { noCast: true }); }
       self.sp.forEach(function (q, k) { R.draw(self.sprs[k % 5], M4.mul(M4.translate(q[0] * Rw, 0.12, q[1] * Rw), M4.rotY(q[2])), { noCast: true }); });
       if (snap && !boomed) {
-        var last = 0; list.forEach(function (L) { last = Math.max(last, 1 - Math.min(1, (tt - L.o.t) / 0.25)); });
+        var last = 0; list.forEach(function (L) { last = Math.max(last, 1 - Math.min(1, (tt - L.o.t) / 0.25)); }); if (env.poke) last = Math.max(last, 1 - Math.min(1, (performance.now() - env.poke) / 220)); last *= 1.6;
         var sc = 1.1 + size * 1.1 + last * 0.18, sh = size > 0.6 ? Math.sin(tt * 40) * 0.05 * (size - 0.6) * 2.5 : 0, rr0 = Math.pow(size, 1.25), tint = [0.38 + rr0 * 1.9, 0.38 - rr0 * 0.1, 0.44 - rr0 * 0.15];
         var bm = M4.mul(M4.translate(sh, 0.02 + sc, 0), M4.scale(sc * (1 + last * 0.06), sc * (1 - last * 0.08), sc));
         R.draw(self.bombM, bm, { tint: tint });
@@ -6329,6 +6331,11 @@ var Cake3D = (function () {
     show('lobby');
   }
 
+  function srvWarn(h) {
+    var wb = document.getElementById('srvwarn') || document.body.appendChild(document.createElement('div')); wb.id = 'srvwarn';
+    wb.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#d6336c;color:#fff;font:bold 16px sans-serif;padding:10px 14px;text-align:center';
+    wb.textContent = '⚠ เซิร์ฟเวอร์ยังเป็นไฟล์เก่า (' + h + ') ออนไลน์จะบั๊ก — อัปโหลด server.js และโฟลเดอร์ src ขึ้น GitHub ให้ครบ แล้วรอ Render ขึ้น Live';
+  }
   function connectOnline(owner, code) {
     var name = myName();
     cleanup(); S.mode = 'guest'; S.owner = !!owner;
@@ -6339,6 +6346,8 @@ var Cake3D = (function () {
       onOpen: function (api) { S.net = api; api.send(owner ? { t: 'create', name: name, skin: S.skin || 0 } : { t: 'join', code: code, name: name, skin: S.skin || 0 }); },
       onMessage: function (m) {
         if (!m || typeof m !== 'object') return;
+        if (m.t === 'srv') { S.srvSeen = 1; if (window.SRV_HASH && m.h !== window.SRV_HASH) srvWarn(m.h); return; }
+        if (m.t === 'joined' && !S.srvSeen) srvWarn('เก่ามาก');
         if (m.t === 'joined') { S.slot = m.slot; S.owner = !!m.owner; btn.disabled = false; setMsg('menu-msg', ''); }
         else if (m.t === 'rejected') { btn.disabled = false; toMenu(m.reason === 'full' ? 'ห้องเต็มแล้วค่ะ' : m.reason === 'noroom' ? 'ไม่พบห้องรหัสนี้ค่ะ ตรวจรหัสอีกครั้ง' : m.reason === 'busy' ? 'เซิร์ฟเวอร์เต็มชั่วคราวค่ะ ลองใหม่อีกครั้ง' : 'ห้องนี้เริ่มเล่นไปแล้วค่ะ'); }
         else if (m.t === 'closed') closedMsg = m.why === 'kicked' ? 'เจ้าของห้องให้ออกจากห้องค่ะ' : m.why === 'host-left' ? 'เจ้าของห้องออกไปแล้วค่ะ ห้องถูกปิด' : 'ห้องถูกปิดแล้วค่ะ';
@@ -6445,12 +6454,14 @@ var Cake3D = (function () {
       if (m.prep) {
         var ready = st.mg.ready || [], nr = st.order.filter(function (o) { return ready[o]; }).length, me = !!ready[S.slot];
         $('btn-mgready').disabled = me; $('btn-mgready').textContent = me ? '✓ พร้อมแล้ว รอเพื่อน...' : 'พร้อมแข่งจริง!';
-        $('mgprepinfo').textContent = 'ห้องซ้อม — ลองเล่นได้เลย ไม่นับคะแนน · พร้อมแล้ว ' + nr + '/' + st.order.length + ' คน · เริ่มเองใน ' + Math.ceil(st.tl) + ' วิ';
+        S.prepPre = 'ห้องซ้อม — ลองเล่นได้เลย ไม่นับคะแนน · พร้อมแล้ว ' + nr + '/' + st.order.length + ' คน · เริ่มเองใน '; S.prepTl = st.tl; S.prepAt = performance.now(); tickPrep();
         $('mgboard').textContent = '';
       } else if (m.shared) $('mgboard').textContent = ''; else $('mgboard').textContent = '';
     } else if (curScreen() === 'mg') { if (S.mg && !S.mg.test) sfx('mgEnd'); S.mg = null; document.body.classList.remove('mg3d'); show('game'); }
   }
 
+  function tickPrep() { if (!S.mg || !S.mg.prep || S.prepPre === undefined) return; var el = $('mgprepinfo'); if (el) el.textContent = S.prepPre + Math.max(0, Math.ceil(S.prepTl - (performance.now() - S.prepAt) / 1000)) + ' วิ'; }
+  setInterval(tickPrep, 250);
   // ห้องซ้อม: เล่นคนเดียวในเครื่องตัวเอง ไม่ส่งคะแนน จบแล้วเริ่มใหม่เอง
   function newPractice(m) {
     var seed = 1 + Math.floor(Math.random() * 1e9);
@@ -6648,7 +6659,7 @@ var Cake3D = (function () {
     var cv = $('mgc'), asp = innerWidth / innerHeight, hh = 270, ww = Math.round(270 * asp);
     if (cv.width !== ww || cv.height !== hh) { cv.width = ww; cv.height = hh; }
     var g = cv.getContext('2d'); g.clearRect(0, 0, ww, hh); g.imageSmoothingEnabled = false;
-    var st = S.game, env = { me: S.slot < 0 ? 0 : S.slot, names: st ? st.names : { 0: 'คุณ', 1: 'บอท 1', 2: 'บอท 2' }, skins: st ? st.skins : [S.skin || 0, 0, 0], cols: C.SLOT_COLORS }, id = m.def.v3;
+    var st = S.game, env = { me: S.slot < 0 ? 0 : S.slot, names: st ? st.names : { 0: 'คุณ', 1: 'บอท 1', 2: 'บอท 2' }, skins: st ? st.skins : [S.skin || 0, 0, 0], cols: C.SLOT_COLORS, poke: m.poke }, id = m.def.v3;
     if (m.test && mode === 'prep') { m._t0 = m._t0 || now; if (now - m._t0 > 4000) mode = 'play'; }
     if (m.test) env.cols = [C.PALETTE[S.skin || 0], C.PALETTE[S.skin === 1 ? 0 : 1], C.PALETTE[S.skin === 2 ? 3 : 2]];
     var tags = S.mgView.drawArena(id, snap, env, now, asp) || [];
@@ -7483,6 +7494,10 @@ var Cake3D = (function () {
         var k2 = ii.x + ',' + ii.y + ',' + ii.a + ',' + ii.ax + ',' + ii.ay;
         var mp = S.mg;
         if (window.CakePred && !mp.prep && !mp.pred && !mp.predTry && S.game && S.game.order && S.mgSeed) { mp.predTry = true; mp.pred = CakePred.create(mp.def, S.game.order, S.mgSeed, S.slot); }
+        if (ii.a && !S.prevA2) { S.tapPend = true; if (mp.def && mp.def.v3 === 'bomb' && !mp.prep) { mp.poke = performance.now(); sfx('pump'); } }
+        S.prevA2 = ii.a;
+        if (S.tapPend && !ii.a && now - S.lastSend2 <= 45) { S.net.send({ t: 'in', x: ii.x, y: ii.y, a: true, ax: ii.ax, ay: ii.ay }); S.tapPend = false; S.lastIn2 = null; S.lastSend2 = now - 46; }
+        if (ii.a) S.tapPend = false;
         if ((k2 !== S.lastIn2 && now - S.lastSend2 > 45) || now - S.lastSend2 > 250) { S.net.send({ t: 'in', x: ii.x, y: ii.y, a: ii.a, ax: ii.ax, ay: ii.ay }); if (mp.pred) CakePred.input(mp.pred, ii); S.lastIn2 = k2; S.lastSend2 = now; }
         if (mp.pred) CakePred.frame(mp.pred, now, now >= mp.startAt && !mp.prep);
       }

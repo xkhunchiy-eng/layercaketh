@@ -15,7 +15,7 @@
     if (!i || typeof i !== 'object') return;
     var x = clamp(num(i.x), -1, 1), y = clamp(num(i.y), -1, 1), l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
-    p.ix = x; p.iy = y; p.a = !!i.a;
+    if (i.a && !p.a) p.pe = (p.pe || 0) + 1; p.ix = x; p.iy = y; p.a = !!i.a;
     if (i.ax !== undefined) { p.ax = clamp(num(i.ax), 74, 406); p.ay = clamp(num(i.ay), 190, 390); }
   }
   function byslot(P, s) { for (var i = 0; i < P.length; i++) if (P[i].slot === s) return P[i]; return null; }
@@ -46,13 +46,13 @@
   /* 1) กำแพงเจาะรู */
   function wall(players, seed) {
     var sim = { P: players.map(function (s, i) { return { slot: s, x: 110 + i * 40, y: 135, ix: 0, iy: 0, a: false, alive: true, ts: 0, fx: 1, fy: 0, cd: 0, stun: 0 }; }), walls: [], next: 1.2, lastGap: 135 };
-    common(sim, players, 60, seed);
+    common(sim, players, 42, seed);
     var PUSH = { range: 36, imp: 380, stun: 0.55, cd: 2.4 };
     sim.tick = function (dt) {
       if (sim.done) return; sim.time += dt; var t = sim.time, i, j;
       sim.P.forEach(function (p) { if (!p.alive) return; dstep(sim, p, dt, 110, [-60, 380, 24, 246], { push: PUSH }); });
-      if (t >= sim.next) { var gc = clamp(sim.lastGap + (sim.rnd() - 0.5) * 160, 60, 210); sim.walls.push({ x: 422, gy: gc, gh: 84 }); sim.lastGap = gc; sim.next += Math.max(0.8, 2.3 - t * 0.02); }
-      var sp = 85 + Math.min(t, 60) * 3.4;
+      if (t >= sim.next) { var gc = clamp(sim.lastGap + (sim.rnd() - 0.5) * 160, 60, 210); sim.walls.push({ x: 422, gy: gc, gh: 84 }); sim.lastGap = gc; sim.next += Math.max(0.8, 2.3 - t * 0.029); }
+      var sp = 118 + Math.min(t * 1.43, 60) * 4.5;
       sim.walls.forEach(function (w) { w.x -= sp * dt; });
       sim.walls = sim.walls.filter(function (w) { return w.x > -30; });
       sim.P.forEach(function (p) {
@@ -82,7 +82,7 @@
   function redlight(players, seed) {
     var LEN = 1800, X0 = 30;
     var sim = { P: players.map(function (s, i) { return { slot: s, x: X0, y: 70 + i * 48, ix: 0, iy: 0, a: false, fin: false, ft: 0, frozen: 0 }; }), green: true, next: 2.5, redAt: -9, nfin: 0 };
-    common(sim, players, 60, seed);
+    common(sim, players, 42, seed);
     sim.tick = function (dt) {
       if (sim.done) return; sim.time += dt; var t = sim.time;
       if (t >= sim.next) { sim.green = !sim.green; sim.next = t + (sim.green ? 2 + sim.rnd() * 3 : 1.6 + sim.rnd() * 1.2); if (!sim.green) sim.redAt = t; }
@@ -113,7 +113,7 @@
   /* 3) รับขนมที่ตกลงมา */
   function catcher(players, seed) {
     var sim = { P: players.map(function (s, i) { return { slot: s, x: 80 + i * 100, y: 245, ix: 0, iy: 0, a: false, sc: 0, cd: 0, stun: 0, dash: 0, dir: 1, kx: 0, hit: {} }; }), cand: [], nextC: 0.5 };
-    common(sim, players, 60, seed);
+    common(sim, players, 42, seed);
     var DK = { t: 0.15, sp: 560, cd: 2.2, range: 30, knock: 380, stun: 0.55 };
     sim.tick = function (dt) {
       if (sim.done) return; sim.time += dt;
@@ -222,7 +222,7 @@
   function sumo(players, seed) {
     var n = players.length, RM = n > 1 ? 3 : 1;
     var sim = { P: players.map(function (s) { return { slot: s, x: 0, y: 0, vx: 0, vy: 0, fx: 0, fy: 1, ix: 0, iy: 0, a: false, alive: true, ts: 0, cd: 0, stun: 0, pts: 0 }; }), R: 150, rd: 1, RM: RM, pause: 0, rt: 0 };
-    common(sim, players, RM * 70 + 20, seed);
+    common(sim, players, RM * 49 + 20, seed);
     var rad = 13;
     function setup() {
       sim.P.forEach(function (p, i) { var a = i / n * Math.PI * 2 + 0.6; p.x = 240 + Math.cos(a) * 85; p.y = 140 + Math.sin(a) * 85; p.vx = p.vy = 0; p.alive = !p.gone; p.ts = 0; p.cd = 0; p.stun = 0; p.fx = -Math.cos(a); p.fy = -Math.sin(a); });
@@ -233,11 +233,11 @@
       if (sim.done) return; sim.time += dt;
       if (sim.pause > 0) { sim.pause -= dt; if (sim.pause <= 0) { if (sim.rd >= RM) sim.done = true; else { sim.rd++; setup(); } } return; }
       sim.rt += dt; var t = sim.rt;
-      sim.R = Math.max(60, 150 - Math.max(0, t - 8) * 2.4);
+      sim.R = Math.max(60, 150 - Math.max(0, t - 6) * 3.4);
       physics(sim.P, dt, rad, { acc: 300, fr: 1.7, dash: 130, knock: 150 });
       sim.P.forEach(function (p) { if (p.alive && Math.hypot(p.x - 240, p.y - 140) > sim.R + 6) { p.alive = false; p.ts = t; } });
       var alive = sim.P.filter(function (p) { return p.alive; }).length;
-      if ((n > 1 ? alive <= 1 : alive === 0) || t >= 60) { rankPts(sim, function (p) { return p.alive ? 1e6 : p.ts; }); sim.pause = 2.2; }
+      if ((n > 1 ? alive <= 1 : alive === 0) || t >= 42) { rankPts(sim, function (p) { return p.alive ? 1e6 : p.ts; }); sim.pause = 2.2; }
       if (sim.time >= sim.dur) sim.done = true;
     };
     sim.scores = function () { return sim.P.map(function (p) { return [p.slot, p.pts * 10 + (sim.pause <= 0 && !sim.done ? 0 : 0)]; }); };
@@ -267,8 +267,8 @@
       if (sim.done) return; sim.time += dt;
       if (sim.pause > 0) { sim.pause -= dt; if (sim.pause <= 0) { if (sim.round >= ROUNDS) sim.done = true; else newRound(); } return; }
       var c = cur(); if (!c) { sim.done = true; return; }
-      if (c.a && !c.prev) { sim.pressure++; sim.presses++; if (sim.pressure >= sim.thr) explode(c.slot); }
-      sim.P.forEach(function (p) { p.prev = p.a; });
+      var np = c.pe || 0; sim.P.forEach(function (p) { p.pe = 0; p.prev = p.a; });
+      for (var k = 0; k < np && sim.boom < 0; k++) { sim.pressure++; sim.presses++; if (sim.pressure >= sim.thr) explode(c.slot); }
       if (sim.boom < 0) {
         sim.tt -= dt;
         if (sim.tt <= 0) {
@@ -295,7 +295,7 @@
 
   /* 6) โยนครีมสลับกัน */
   function cream(players, seed) {
-    var n = players.length, T = n <= 1 ? 30 : Math.min(30, Math.max(8, Math.floor(60 / n) - 3)), SW = 2.5, SHOT_T = 0.75, SPL = 74, CD = 0.8, DXr = [74, 406], DYr = [190, 390];
+    var n = players.length, T = n <= 1 ? 21 : Math.min(21, Math.max(6, Math.floor(42 / n) - 3)), SW = 2.5, SHOT_T = 0.75, SPL = 74, CD = 0.8, DXr = [74, 406], DYr = [190, 390];
     var sim = { P: players.map(function (s) { return { slot: s, x: 240, y: 290, ix: 0, iy: 0, a: false, prev: false, sc: 0, acc: 0, hit: 0, cd: 0, ax: 240, ay: 290 }; }), ri: 0, rt: T, phase: 'play', sw: 0, shots: [], spl: [], order: players.slice() };
     common(sim, players, n * (T + SW) + 2, seed);
     function shooter() { return byslot(sim.P, sim.order[sim.ri]); }
@@ -313,9 +313,9 @@
       sim.rt -= dt;
       sim.P.forEach(function (p) {
         p.cd = Math.max(0, p.cd - dt); p.hit = Math.max(0, p.hit - dt);
-        if (role(p) === 1) { if (p.a && !p.prev && p.cd <= 0) { p.cd = CD; sim.shots.push({ x: p.ax, y: p.ay, t: 0, by: p.slot }); } }
+        if (role(p) === 1) { if ((p.pe > 0 || (p.a && !p.prev)) && p.cd <= 0) { p.cd = CD; sim.shots.push({ x: p.ax, y: p.ay, t: 0, by: p.slot }); } }
         else if (p.hit <= 0) { p.x = clamp(p.x + p.ix * 175 * dt, DXr[0], DXr[1]); p.y = clamp(p.y + p.iy * 175 * dt, DYr[0], DYr[1]); }
-        p.prev = p.a;
+        p.prev = p.a; p.pe = 0;
       });
       sim.shots.forEach(function (sh) {
         sh.t += dt;
@@ -353,14 +353,14 @@
   /* 6b) หลบหยดครีม (เล่นพร้อมกันทั้งห้อง) */
   function dodge(players, seed) {
     var sim = { P: players.map(function (s, i) { return { slot: s, x: 130 + i * 70, y: 170, ix: 0, iy: 0, a: false, hits: 0, stun: 0, wv: 0, ok: 0, fx: 0, fy: 1, cd: 0, mv: 0, hp: 6 }; }), drops: [], wave: 0, nextWave: 1.6, queue: [], wcount: 0, wAlive: 0 };
-    common(sim, players, 60, seed);
+    common(sim, players, 42, seed);
     var R = 34, B = [30, 450, 30, 244];
-    function warnT() { return Math.max(0.3, 1.15 - sim.wave * 0.075); }
+    function warnT() { return Math.max(0.3, 1.15 - sim.wave * 0.105); }
     sim.tick = function (dt) {
       if (sim.done) return; sim.time += dt; var t = sim.time;
       sim.P.forEach(function (p) { var px = p.x, py = p.y; dstep(sim, p, dt, 108, B, null); p.mv = Math.hypot(p.x - px, p.y - py) > 0.2 ? 1 : 0; });
       if (!sim.queue.length && sim.wAlive === 0 && t >= sim.nextWave && t < sim.dur - 2) {
-        sim.wave++; var cnt = Math.min(20, 3 + Math.floor(sim.wave * 1.3) + sim.n), gap = Math.max(0.05, 0.4 - sim.wave * 0.03), k;
+        sim.wave++; var cnt = Math.min(20, 3 + Math.floor(sim.wave * 1.85) + sim.n), gap = Math.max(0.05, 0.4 - sim.wave * 0.042), k;
         for (k = 0; k < cnt; k++) { var tgt = sim.P.length && sim.rnd() < 0.55 ? sim.P[Math.floor(sim.rnd() * sim.P.length)] : null; sim.queue.push({ at: t + k * gap, x: tgt ? clamp(tgt.x + (sim.rnd() - 0.5) * 70, 40, 440) : 40 + sim.rnd() * 400, y: tgt ? clamp(tgt.y + (sim.rnd() - 0.5) * 60, 40, 234) : 40 + sim.rnd() * 194 }); }
         sim.P.forEach(function (p) { p.wh = 0; });
       }
@@ -371,7 +371,7 @@
           d.done = true; d.fl = 0;
           sim.P.forEach(function (p) { if (p.stun <= 0 && p.hp > 0 && Math.hypot(p.x - d.x, p.y - d.y) < R) { p.stun = 0.7; p.hits++; p.hp--; p.wh = 1; } });
         }
-        if (d.done) { d.fl += dt; if (d.fl > 0.5 && !d.gone) { d.gone = true; sim.wAlive--; if (!sim.queue.length && sim.wAlive === 0) { sim.nextWave = t + Math.max(0.25, 1.3 - sim.wave * 0.09); sim.P.forEach(function (p) { if (!p.wh) { p.ok++; } }); } } }
+        if (d.done) { d.fl += dt; if (d.fl > 0.5 && !d.gone) { d.gone = true; sim.wAlive--; if (!sim.queue.length && sim.wAlive === 0) { sim.nextWave = t + Math.max(0.25, 1.3 - sim.wave * 0.126); sim.P.forEach(function (p) { if (!p.wh) { p.ok++; } }); } } }
       });
       sim.drops = sim.drops.filter(function (d) { return !d.gone; });
       if (t >= sim.dur) sim.done = true;
@@ -397,7 +397,7 @@
   function hill(players, seed) {
     var n = players.length;
     var sim = { P: players.map(function (s, i) { var a = i / n * Math.PI * 2; return { slot: s, x: 240 + Math.cos(a) * 80, y: 140 + Math.sin(a) * 60, vx: 0, vy: 0, fx: 0, fy: 1, ix: 0, iy: 0, a: false, alive: true, cd: 0, sc: 0 }; }), zx: 240, zy: 135, wx: 240, wy: 135 };
-    common(sim, players, 60, seed);
+    common(sim, players, 42, seed);
     sim.tick = function (dt) {
       if (sim.done) return; sim.time += dt;
       physics(sim.P, dt, 13, { acc: 1500, fr: 6, push: PUSH_H, sim: sim });
@@ -428,7 +428,7 @@
   /* 8) ชิงเหรียญ */
   function coinrush(players, seed) {
     var sim = { P: [], coins: [], nextC: 0.4 }; sim.P = mkP(players, function (p, i) { var a = i / players.length * Math.PI * 2; p.x = 240 + Math.cos(a) * 200; p.y = 140 + Math.sin(a) * 120; obPush(p, 14); });
-    common(sim, players, 60, seed);
+    common(sim, players, 42, seed);
     sim.tick = function (dt) {
       if (sim.done) return; sim.time += dt;
       physics(sim.P, dt, 13, { acc: 1500, fr: 6, dash: 260 }); sim.P.forEach(function (p) { p.x = clamp(p.x, -223, 703); p.y = clamp(p.y, -95, 375); obPush(p, 13); });
@@ -455,7 +455,7 @@
   function tag(players, seed) {
     var n = players.length, B = [-223, 703, -95, 375], sim = { P: [], it: -1, imm: 0 };
     sim.P = mkP(players, function (p, i) { var a = i / n * Math.PI * 2 + 0.3; p.x = 240 + Math.cos(a) * 260; p.y = 140 + Math.sin(a) * 150; obPush(p, 14); p.acc = 0; p.stun = 0; });
-    common(sim, players, 60, seed);
+    common(sim, players, 42, seed);
     sim.it = n > 1 ? players[Math.floor(sim.rnd() * n)] : -1;
     var DASH = { dash: { t: 0.14, k: 2.6, cd: 2.6 } };
     sim.tick = function (dt) {
@@ -489,7 +489,7 @@
     var n = players.length, C = 11, Rw = 8, TW = 46, TH = 40, TX = 240 - C * TW / 2, TY = 140 - Rw * TH / 2, RM = n > 1 ? 3 : 1;
     var sim = { P: [], tiles: [], next: 1.5, rd: 1, RM: RM, pause: 0, rt: 0 };
     sim.P = mkP(players, function (p) { p.pts = 0; p.stun = 0; });
-    common(sim, players, RM * 90 + 20, seed);
+    common(sim, players, RM * 63 + 20, seed);
     var PUSH = { range: 34, imp: 330, stun: 0.5, cd: 2.0 }, B = [TX - 4, TX + C * TW + 4, TY - 4, TY + Rw * TH + 4];
     function setup() {
       sim.tiles = []; for (var i = 0; i < C * Rw; i++) sim.tiles.push({ st: 0, at: 0 }); sim.next = 1.5; sim.rt = 0;
@@ -504,14 +504,14 @@
       sim.P.forEach(function (p) { if (p.alive) dstep(sim, p, dt, 130, [TX - 40, TX + C * TW + 40, TY - 40, TY + Rw * TH + 40], { push: PUSH }); });
       if (t >= sim.next) {
         var ok = []; sim.tiles.forEach(function (q, k) { if (q.st === 0) ok.push(k); });
-        var cnt = Math.min(ok.length, 5 + Math.floor(sim.rnd() * 4) + Math.floor(t / 12));
+        var cnt = Math.min(ok.length, 5 + Math.floor(sim.rnd() * 4) + Math.floor(t / 8.4));
         for (var i = 0; i < cnt; i++) { var j = Math.floor(sim.rnd() * ok.length), k = ok.splice(j, 1)[0]; sim.tiles[k].st = 1; sim.tiles[k].at = t + 1.0; }
-        sim.next = t + Math.max(0.7, 1.4 - t * 0.015);
+        sim.next = t + Math.max(0.7, 1.4 - t * 0.021);
       }
       sim.tiles.forEach(function (q) { if (q.st === 1 && t >= q.at) q.st = 2; });
       sim.P.forEach(function (p) { if (!p.alive) return; var k = tileAt(p.x, p.y); if (k < 0 || sim.tiles[k].st === 2) { p.alive = false; p.ts = t; } });
       var alive = sim.P.filter(function (p) { return p.alive; }).length;
-      if ((n > 1 ? alive <= 1 : alive === 0) || t >= 80) { rankPts(sim, function (p) { return p.alive ? 1e6 : p.ts; }); sim.pause = 2.2; }
+      if ((n > 1 ? alive <= 1 : alive === 0) || t >= 56) { rankPts(sim, function (p) { return p.alive ? 1e6 : p.ts; }); sim.pause = 2.2; }
       if (sim.time >= sim.dur) sim.done = true;
     };
     sim.scores = function () { return sim.P.map(function (p) { return [p.slot, p.pts * 10]; }); };

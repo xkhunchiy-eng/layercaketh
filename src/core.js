@@ -127,12 +127,14 @@
     } else if (msg.t === 'skip') {
       var ps = this.players.get(id);
       if (ps && this.game) this.game.skipIntro(ps.slot);
+    } else if (msg.t === 'ping') {
+      this.send(id, { t: 'pong', c: msg.c });
     } else if (msg.t === 'in') {
       var pi = this.players.get(id);
       if (pi && this.game) this.game.simInput(pi.slot, { x: msg.x, y: msg.y, a: msg.a, ax: msg.ax, ay: msg.ay });
     } else if (msg.t === 'mg') {
       var pm = this.players.get(id);
-      if (pm && this.game) this.game.mgScore(pm.slot, msg.s, !!msg.f);
+      if (pm && this.game) this.game.mgScore(pm.slot, msg.s, !!msg.f, msg.p);
     } else if (msg.t === 'use' || msg.t === 'buy' || msg.t === 'leave' || msg.t === 'cherry') {
       var pq = this.players.get(id);
       if (pq && this.game) {

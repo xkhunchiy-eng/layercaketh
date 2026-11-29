@@ -10,6 +10,9 @@ globalThis.CakeShared = require('./src/shared.js');
 const Core = require('./src/core.js');
 const GameMod = require('./src/game.js');
 
+const SRV_FILES = ['game.js', 'core.js', 'shared.js', 'minigames.js'];
+let SRV_HASH = 'x';
+try { const h = crypto.createHash('md5'); SRV_FILES.forEach(n => h.update(fs.readFileSync(path.join(__dirname, 'src', n)))); SRV_HASH = h.digest('hex').slice(0, 8); } catch (e) {}
 const PORT = +process.env.PORT || 8080;
 const TICK_MS = 33;
 const MAX_ROOMS = 200;
@@ -140,7 +143,7 @@ setInterval(() => { const now = Date.now(); rooms.forEach((rec, c) => { if (now 
 /* ---------- HTTP + upgrade ---------- */
 const server = http.createServer((req, res) => {
   const u = (req.url || '/').split('?')[0];
-  if (u === '/health') { res.writeHead(200, { 'content-type': 'text/plain', 'access-control-allow-origin': '*' }); res.end('ok rooms=' + rooms.size); return; }
+  if (u === '/health') { res.writeHead(200, { 'content-type': 'text/plain', 'access-control-allow-origin': '*' }); res.end('ok rooms=' + rooms.size + ' srv=' + SRV_HASH); return; }
   if (u === '/' || u === '/index.html') {
     const f = path.join(__dirname, 'dist', 'index.html');
     fs.readFile(f, (e, d) => {
@@ -158,6 +161,7 @@ server.on('upgrade', (req, sock) => {
   const st = { id: 'c' + (nextId++), rec: null };
   const ws = new WS(sock, t => onMessage(ws, st, t), () => onClose(st));
   st.ws = ws;
+  try { ws.send(JSON.stringify({ t: 'srv', h: SRV_HASH })); } catch (e) {}
 });
 setInterval(() => { /* ping กันเน็ตตัดการเชื่อมต่อที่เงียบ */
   rooms.forEach(rec => rec.conns.forEach(w => { if (!w.alive) { w.close(); return; } w.alive = false; w.ping(); }));
