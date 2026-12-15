@@ -172,14 +172,14 @@
 
   /* ---------- เค้กก้นหอย (เกมหลัก) พร้อมกล้องเคลื่อนที่ ---------- */
   // สัดส่วนเค้กใหญ่ (ตัวละครสูงประมาณ 1.1 หน่วย) ชั้นล่างสูงและกว้างที่สุดตามแบบที่วาด
-  var TIER_R = [10, 6.6, 3.8], TIER_BASE = [0, 5.5, 9.3], TIER_HS = [5.5, 3.8, 3.2], TOP_Y = 12.5, TIER_H = 4, STEP_Y = TOP_Y / 24, TOP = 24, SLAB_OFF = 0.8;
-
+  var TIER_R = CakeBoard.TIER_R, TIER_BASE = CakeBoard.TIER_BASE, TIER_HS = CakeBoard.TIER_HS, TOP_Y = CakeBoard.Y_TOP[2] + 3.2, TIER_H = 4, TOP = CakeBoard.TOP, STEP_Y = CakeBoard.Y_TOP[2] / CakeBoard.TOP, SLAB_OFF = 0.8;
+  var ROT = [0, 0, 0, 0, 0, 0];   // มุมหมุนของแต่ละวง (เรเดียน) ระหว่างแอนิเมชันเค้กหมุน
+  function setRot(a) { for (var i = 0; i < 6; i++) ROT[i] = a && a[i] || 0; }
   function tilePos(i) {
-    if (i >= TOP) return { x: 0, y: TOP_Y, z: 0, a: -Math.PI / 2, r: 0 };
-    var tier = Math.min(2, Math.floor(i / 8)), a = -Math.PI / 2 + i * (Math.PI / 4), r = TIER_R[tier] + SLAB_OFF, y = TIER_BASE[tier] + (i % 8) * TIER_HS[tier] / 8;
-    return { x: Math.cos(a) * r, y: y, z: Math.sin(a) * r, a: a, r: r };
+    if (i >= TOP) return { x: 0, y: TOP_Y, z: 0, a: -Math.PI / 2, r: 0, t: 2 };
+    return CakeBoard.pos(i, ROT[CakeBoard.ringOf(i)]);
   }
-  function tierOf(i) { return Math.min(2, Math.floor(i / 8)); }
+  function tierOf(i) { return CakeBoard.tier(Math.min(TOP - 1, i)); }
   function worldAt(idx) {
     var a = Math.floor(idx), b = Math.min(TOP, a + 1), f = idx - a, A = tilePos(Math.min(TOP, a)), B = tilePos(b);
     return { x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f, z: A.z + (B.z - A.z) * f, a: A.a, f: f };
@@ -188,9 +188,9 @@
 
   var TILE_STYLE = {
     start: ['#8ce99a', 'GO'], plain: ['#fff3d6', ''], coin: ['#ffd43b', '+'], minus: ['#ff8787', '-'],
-    mystery: ['#b197fc', '?'], shop: ['#74c0fc', '$'], cherry: ['#ffe066', '']
+    mystery: ['#b197fc', '?'], shop: ['#74c0fc', '$'], cherry: ['#ffe066', ''], doom: ['#7b2fbf', '!'], fire: ['#ff6a1f', '^']
   };
-  var PIN = { shop: ['ร้านค้า', '#74c0fc'], coin: ['เหรียญ', '#ffd43b'], minus: ['โดนหัก', '#ff8787'], mystery: ['ปริศนา', '#b197fc'] };
+  var PIN = { shop: ['ร้านค้า', '#74c0fc'], coin: ['เหรียญ', '#ffd43b'], minus: ['โดนหัก', '#ff8787'], mystery: ['ปริศนา', '#b197fc'], witch: ['แม่มด', '#9c5de6'], duel: ['ท้าทาย', '#ff9a3c'], doom: ['หายนะ', '#a855f7'], fire: ['ไฟ', '#ff6a1f'] };
 
   function CakeView(canvas) {
     this.cv = canvas; this.g = canvas.getContext('2d'); this.W = canvas.width; this.H = canvas.height;
@@ -326,7 +326,7 @@
     });
     var camD = function (x, y, z) { var M = self.M; return Math.hypot(x - M.P[0], y - M.P[1], z - M.P[2]); };
     for (var k = 0; k < 3; k++) {
-      var tiles = []; for (i = k * 8; i < k * 8 + 8; i++) { var tp = tilePos(i); tiles.push({ i: i, far: this._isFar(tp.x, tp.z), d: camD(tp.x, tp.y, tp.z) }); }
+      var tiles = []; for (i = CakeBoard.BASE[k]; i < CakeBoard.BASE[k] + CakeBoard.NO[k] + CakeBoard.NI[k]; i++) { var tp = tilePos(i); tiles.push({ i: i, far: this._isFar(tp.x, tp.z), d: camD(tp.x, tp.y, tp.z) }); }
       var toks = list.filter(function (L) { return L.tier === k && !L.top; }).map(function (L) { return { L: L, far: self._isFar(L.x, L.z), d: camD(L.x, L.y, L.z) }; });
       var pass = function (far) {
         var items = [];
@@ -387,5 +387,5 @@
     }
   };
 
-  return { TIER_R: TIER_R, TIER_BASE: TIER_BASE, TIER_HS: TIER_HS, TOP_Y: TOP_Y, SLAB_OFF: SLAB_OFF, TIER_H: TIER_H, TOP: TOP, STEP_Y: STEP_Y, CakeView: CakeView, tilePos: tilePos, worldAt: worldAt, makeProjection: makeProjection, ArenaView: ArenaView, dirOf: dirOf, buildSprite: buildSprite, SPRITE_H: SPRITE_H };
+  return { setRot: setRot, ROT: ROT, TIER_R: TIER_R, TIER_BASE: TIER_BASE, TIER_HS: TIER_HS, TOP_Y: TOP_Y, SLAB_OFF: SLAB_OFF, TIER_H: TIER_H, TOP: TOP, STEP_Y: STEP_Y, CakeView: CakeView, tilePos: tilePos, worldAt: worldAt, makeProjection: makeProjection, ArenaView: ArenaView, dirOf: dirOf, buildSprite: buildSprite, SPRITE_H: SPRITE_H };
 });

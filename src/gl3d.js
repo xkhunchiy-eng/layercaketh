@@ -4,6 +4,10 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.GL3 = factory();
 })(typeof self !== 'undefined' ? self : globalThis, function () {
+  // ค่าตั้งค่ากราฟิก/กล้อง (เก็บใน localStorage) ใช้ร่วมกันทั้งเกม
+  var CFG = (typeof self !== 'undefined' ? self : globalThis).CakeCfg = { snow: true, glow: true, shadow: true, sens: 1, invert: false };
+  try { var _c = JSON.parse(localStorage.getItem('cp_cfg') || '{}'); for (var _k in _c) if (_k in CFG) CFG[_k] = _c[_k]; } catch (e) {}
+  CFG.save = function () { try { localStorage.setItem('cp_cfg', JSON.stringify({ snow: CFG.snow, glow: CFG.glow, shadow: CFG.shadow, sens: CFG.sens, invert: CFG.invert })); } catch (e) {} };
   'use strict';
 
   /* ---------- เมทริกซ์ (column-major) ---------- */
@@ -179,7 +183,7 @@
   };
   // ผ่านที่ 1: วาดความลึกจากมุมแสง
   Renderer.prototype.shadowBegin = function (lvp) {
-    var gl = this.gl; this.pass = 'shadow'; this.lvp = lvp;
+    var gl = this.gl; this.pass = 'shadow'; this.lvp = lvp; this.noSh = !CFG.shadow;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.sh.fbo); gl.viewport(0, 0, this.sh.w, this.sh.h);
     gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(this.pd); gl.uniformMatrix4fv(this.pd.u.uVP, false, lvp);
@@ -203,7 +207,7 @@
     var gl = this.gl, alpha = o.alpha === undefined ? 1 : o.alpha, m = model || M4.id();
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
     if (this.pass === 'shadow') {
-      if (o.noCast || alpha < 1 || o.add) return;
+      if (this.noSh || o.noCast || alpha < 1 || o.add) return;
       gl.uniformMatrix4fv(this.pd.u.uM, false, m); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); return;
     }
     var u = this.pm.u;
@@ -232,7 +236,7 @@
     var A = this.bA, B2 = this.bB;
     pass(this.pb, A, A.w, A.h, function () { tex(0, self.sc, self.pb.u.uTex); gl.uniform2f(self.pb.u.uDir, 1.6 / A.w, 0); gl.uniform1f(self.pb.u.uThr, 0.62); });
     pass(this.pb, B2, A.w, A.h, function () { tex(0, A, self.pb.u.uTex); gl.uniform2f(self.pb.u.uDir, 0, 1.6 / A.h); gl.uniform1f(self.pb.u.uThr, 0.0); });
-    pass(this.pc, null, this.cv.width, this.cv.height, function () { tex(0, self.sc, self.pc.u.uTex); tex(1, B2, self.pc.u.uBloom); gl.uniform1f(self.pc.u.uBl, self.bloom); gl.uniform1f(self.pc.u.uT, self.transparent ? 1 : 0); });
+    pass(this.pc, null, this.cv.width, this.cv.height, function () { tex(0, self.sc, self.pc.u.uTex); tex(1, B2, self.pc.u.uBloom); gl.uniform1f(self.pc.u.uBl, CFG.glow ? self.bloom : 0); gl.uniform1f(self.pc.u.uT, self.transparent ? 1 : 0); });
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
   };
 

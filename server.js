@@ -8,9 +8,10 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 globalThis.CakeMini = require('./src/minigames.js');
 globalThis.CakeShared = require('./src/shared.js');
 const Core = require('./src/core.js');
+globalThis.CakeBoard = require('./src/board.js');
 const GameMod = require('./src/game.js');
 
-const SRV_FILES = ['game.js', 'core.js', 'shared.js', 'minigames.js'];
+const SRV_FILES = ['board.js', 'game.js', 'core.js', 'shared.js', 'minigames.js'];
 let SRV_HASH = 'x';
 try { const h = crypto.createHash('md5'); SRV_FILES.forEach(n => h.update(fs.readFileSync(path.join(__dirname, 'src', n)))); SRV_HASH = h.digest('hex').slice(0, 8); } catch (e) {}
 const PORT = +process.env.PORT || 8080;

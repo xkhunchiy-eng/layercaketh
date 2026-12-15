@@ -2,8 +2,8 @@
 (function (root) {
   'use strict';
   var CA = {}, ctx = null, master = null, musicBus = null, sfxBus = null, noiseBuf = null;
-  var S = { music: true, muted: false, cur: null, tracks: [], timer: 0 };
-  try { if (localStorage.getItem('cp_music') === '0') S.music = false; if (localStorage.getItem('cp_mute') === '1') S.muted = true; } catch (e) {}
+  var S = { music: true, muted: false, cur: null, tracks: [], timer: 0, vM: 1, vm: 1, vs: 1 };
+  try { if (localStorage.getItem('cp_music') === '0') S.music = false; if (localStorage.getItem('cp_mute') === '1') S.muted = true; ['M', 'm', 's'].forEach(function (k) { var v = parseFloat(localStorage.getItem('cp_v' + k)); if (v >= 0 && v <= 1) S['v' + k] = v; }); } catch (e) {}
 
   /* ---------- พื้นฐาน ---------- */
   function mk(c) {
@@ -22,9 +22,9 @@
   }
   function applyVol() {
     if (!ctx) return; var t = ctx.currentTime;
-    master.gain.setTargetAtTime(S.muted ? 0 : 0.9, t, 0.03);
-    musicBus.gain.setTargetAtTime(S.music ? 0.5 : 0, t, 0.08);
-    sfxBus.gain.setTargetAtTime(0.9, t, 0.03);
+    master.gain.setTargetAtTime(S.muted ? 0 : 0.9 * S.vM, t, 0.03);
+    musicBus.gain.setTargetAtTime(S.music ? 0.5 * S.vm : 0, t, 0.08);
+    sfxBus.gain.setTargetAtTime(0.9 * S.vs, t, 0.03);
   }
   function getNoise(c) {
     if (noiseBuf && noiseBuf.sampleRate === c.sampleRate) return noiseBuf;
@@ -115,6 +115,70 @@
       mel: ['4 . . 4 . 7 . 4 . . 2 . 4 . . .', '4 . 4 . 7 . . 9 . 7 . 4 . 2 . .', '8 . . 8 . 10 . 8 . . 6 . 8 . . .', '8 . 8 . 10 . . 11 . 10 . 8 . 6 . .', '5 . . 5 . 7 . 5 . . 3 . 5 . . .', '5 . 7 . 9 . . 7 . 5 . 3 . . 5 .', '4 . . 7 . 9 . 7 . . 4 . 2 . 0 .', '6 . 8 . 6 . 4 . 6 . 8 . 11 . . .'],
       lead: { type: 'square', vol: 0.08, gate: 0.4, lp: 1700 }, bass: { style: 'sync', type: 'triangle', vol: 0.27 }, pad: { style: 'stab', type: 'sawtooth', vol: 0.03, lp: 1400 },
       dr: { k: 'x..x..x...x.....', s: '....x.......x..x', h: 'x.xxx.xxx.xxx.xx', v: 0.55, fill: 1 }
+    },
+    // หายนะ: อุกกาบาต หนักหน่วง ตึงเครียด
+    doom_meteor: {
+      bpm: 128, key: 45, sc: 'minor', swing: 0, vol: 0.78,
+      chords: [0, 0, 5, 6, 0, 0, 3, 4],
+      mel: ['0 . 0 . 3 . 0 . 5 . 4 . 3 . 2 .', '0 . 0 . 3 . 5 . 7 . 6 . 5 . 3 .', '5 . 5 . 8 . 5 . 7 . 6 . 5 . 4 .', '6 . 6 . 9 . 6 . 8 . 7 . 6 . 4 .'],
+      lead: { type: 'sawtooth', vol: 0.085, gate: 0.5, lp: 1900 }, bass: { style: 'pulse16', type: 'sawtooth', vol: 0.2, lp: 520 }, pad: { style: 'arp', type: 'sawtooth', vol: 0.028, lp: 1400 },
+      dr: { k: 'x..xx..xx..xx.x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.xx', v: 0.72, fill: 1 }
+    },
+    // หายนะ: สลับตำแหน่งสุดวุ่น ตลกปนป่วน
+    doom_shuffle: {
+      bpm: 134, key: 52, sc: 'mixo', swing: 0.22, vol: 1,
+      chords: [0, 6, 0, 6, 3, 4, 0, 6],
+      mel: ['0 . 4 . 2 . 6 . 3 . 7 . 1 . 5 .', '4 . 0 . 6 . 2 . 7 . 3 . 8 . 4 .', '2 . 5 . 1 . 6 . 3 . 8 . 5 . 2 .', '7 . 3 . 6 . 2 . 5 . 1 . 4 . 0 .'],
+      lead: { type: 'square', vol: 0.08, gate: 0.35, lp: 2400 }, bass: { style: 'sync', type: 'triangle', vol: 0.27 }, pad: { style: 'stab', type: 'sawtooth', vol: 0.03, lp: 1500 },
+      dr: { k: 'x..x..x...x..x..', s: '....x.......x.x.', h: 'x.xxx.xxx.xxx.xx', v: 0.58, fill: 1 }
+    },
+    // หายนะ: ราคาพุ่ง ค่อยๆ ไต่ขึ้น
+    doom_inflate: {
+      bpm: 112, key: 50, sc: 'minor', swing: 0, vol: 1,
+      chords: [0, 0, 5, 5, 6, 6, 4, 4],
+      mel: ['0 . . . 2 . . . 4 . . . 7 . . .', '2 . . . 4 . . . 7 . . . 9 . . .', '4 . . . 7 . . . 9 . . . 11 . . .', '7 . 9 . 11 . 13 . 14 . 13 . 14 . 16 .'],
+      lead: { type: 'square', vol: 0.075, gate: 0.6, lp: 2600 }, bass: { style: 'root8', type: 'triangle', vol: 0.24 }, pad: { style: 'pad', type: 'sawtooth', vol: 0.045, lp: 1200 },
+      dr: { k: 'x...x...x...x...', s: '..x...x...x...xx', h: 'x.x.x.x.x.x.x.x.', v: 0.55, fill: 1, build: 1 }
+    },
+    // หายนะ: ทุกคนกลับจุดเริ่ม ช้าๆ ใจหาย
+    doom_reset: {
+      bpm: 78, key: 46, sc: 'minor', swing: 0, vol: 1,
+      chords: [0, 5, 3, 4, 0, 5, 6, 6],
+      mel: ['7 _ _ . 5 _ . .', '4 _ _ . 2 _ . .', '3 _ _ . 5 _ . .', '2 _ _ . 0 _ . .'],
+      lead: { type: 'triangle', vol: 0.17, gate: 0.9, lp: 1800 }, bass: { style: 'half', type: 'sine', vol: 0.3 }, pad: { style: 'pad', type: 'sawtooth', vol: 0.05, lp: 800 },
+      dr: { k: 'x.......x.......', s: '........x.......', h: '................', v: 0.6 }
+    },
+    // ประมูลเชอร์รี่: ลุ้นระทึก ติ๊กต๊อก
+    auction: {
+      bpm: 138, key: 55, sc: 'minor', swing: 0, vol: 1,
+      chords: [0, 0, 5, 6, 0, 3, 4, 4],
+      mel: ['7 . 7 . 7 . 4 . 7 . 7 . 9 . 7 .', '8 . 8 . 8 . 5 . 8 . 8 . 10 . 8 .', '9 . 9 . 9 . 6 . 9 . 9 . 11 . 9 .', '10 . 9 . 8 . 7 . 6 . 5 . 4 . 3 .'],
+      lead: { type: 'square', vol: 0.075, gate: 0.32, lp: 3000 }, bass: { style: 'pulse16', type: 'triangle', vol: 0.17, lp: 800 }, pad: { style: 'arp', type: 'square', vol: 0.028, lp: 2200 },
+      dr: { k: 'x...x...x...x...', s: '....x.......x.xx', h: 'x.x.x.x.x.x.x.xx', v: 0.55, fill: 1 }
+    },
+    // ดวลเป่ายิงฉุบ: ตึงๆ แบบดวลปืน
+    duel: {
+      bpm: 104, key: 52, sc: 'minor', swing: 0.05, vol: 1,
+      chords: [0, 0, 5, 5, 3, 3, 4, 0],
+      mel: ['0 . . . 4 . . . 7 . . 4 . . . .', '5 . . . 8 . . . 7 . . 5 . . . .', '3 . . . 7 . . . 6 . . 4 . . . .', '4 . 5 . 6 . 7 . 4 . . . 0 . . .'],
+      lead: { type: 'triangle', vol: 0.15, gate: 0.8, lp: 2000 }, bass: { style: 'half', type: 'triangle', vol: 0.22 }, pad: { style: 'stab', type: 'square', vol: 0.035, lp: 1500 },
+      dr: { k: 'x.......x.......', s: '..x...x...x...xx', h: '................', v: 0.5, fill: 1 }
+    },
+    // แม่มดขนม: ลึกลับ น่าขนลุกนิดๆ
+    witch: {
+      bpm: 94, key: 53, sc: 'minor', swing: 0.16, vol: 1,
+      chords: [0, 0, 3, 3, 5, 5, 4, 0],
+      mel: ['4 . . 6 . . 8 . . 6 . . 4 . . .', '5 . . 7 . . 9 . . 7 . . 5 . . .', '3 . . 5 . . 7 . . 5 . . 3 . . .', '4 . . 3 . . 2 . . 1 . . 0 . . .'],
+      lead: { type: 'sine', vol: 0.22, gate: 0.5, pluck: 1 }, bass: { style: 'walk', type: 'triangle', vol: 0.2 }, pad: { style: 'pluck', type: 'triangle', vol: 0.055 },
+      dr: { k: 'x...............', s: '........x.......', h: '..x...x...x...x.', v: 0.3 }
+    },
+    // ยอดเค้ก: สง่า ระยิบระยับ
+    summit: {
+      bpm: 100, key: 67, sc: 'major', swing: 0, vol: 0.95,
+      chords: [0, 3, 4, 0, 0, 5, 4, 0],
+      mel: ['4 . 7 . 9 . 11 . 9 . 7 . 4 . . .', '5 . 8 . 10 . 12 . 10 . 8 . 5 . . .', '6 . 9 . 11 . 13 . 11 . 9 . 6 . . .', '7 . 9 . 11 . 14 . 11 . 9 . 7 . . .'],
+      lead: { type: 'sine', vol: 0.2, gate: 0.5, pluck: 1 }, bass: { style: 'off8', type: 'triangle', vol: 0.2 }, pad: { style: 'pad', type: 'sine', vol: 0.07 },
+      dr: { k: 'x.......x.......', s: '........x.......', h: 'x.x.x.x.x.x.x.x.', v: 0.3 }
     },
     // หน้านับคะแนน: ลุ้นๆ เดินแถว
     score: {
@@ -213,11 +277,15 @@
     S.tracks.push({ tr: tr, gain: g, bar: 0, next: t + 0.12, dead: false });
     if (!S.timer) S.timer = setInterval(tick, 40);
   };
-  CA.duck = function (v, sec) { if (!ctx) return; musicBus.gain.setTargetAtTime(S.music ? 0.5 * v : 0, ctx.currentTime, sec || 0.1); };
+  CA.duck = function (v, sec) { if (!ctx) return; musicBus.gain.setTargetAtTime(S.music ? 0.5 * S.vm * v : 0, ctx.currentTime, sec || 0.1); };
   CA.setMusic = function (on) { S.music = !!on; try { localStorage.setItem('cp_music', on ? '1' : '0'); } catch (e) {} applyVol(); };
   CA.getMusic = function () { return S.music; };
   CA.setMuted = function (m) { S.muted = !!m; try { localStorage.setItem('cp_mute', m ? '1' : '0'); } catch (e) {} applyVol(); };
   CA.isMuted = function () { return S.muted; };
+  CA.setVol = function (k, v) { v = Math.max(0, Math.min(1, +v || 0)); S['v' + k] = v; try { localStorage.setItem('cp_v' + k, v); } catch (e) {} applyVol(); };   // k: 'M' รวม, 'm' เพลง, 's' เอฟเฟกต์
+  CA.getVol = function (k) { return S['v' + k]; };
+  CA.busMusic = function () { ensure(); return musicBus; };
+  CA.busSfx = function () { ensure(); return sfxBus; };
   CA.ctx = function () { return ensure(); };
   CA.resume = function () { if (ensure() && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } };
   CA.current = function () { return S.cur; };
@@ -247,6 +315,18 @@
     cherryAsk: function (c, b, t) { seq(c, b, t, [72, 76, 79], 'sine', 0.14, 0.14); tone(c, b, t + 0.5, hz(84), 0.6, 0.1, 'sine', { rel: 0.5 }); },
     cherryBuy: function (c, b, t) { seq(c, b, t, [67, 72, 76, 79, 84], 'square', 0.1, 0.1, { lp: 3000 }); seq(c, b, t + 0.55, [79, 84, 88, 91, 96, 100], 'triangle', 0.12, 0.06); tone(c, b, t + 0.55, hz(60), 1.0, 0.1, 'triangle', { rel: 0.8 }); tone(c, b, t + 0.55, hz(67), 1.0, 0.08, 'triangle', { rel: 0.8 }); },
     use: function (c, b, t) { noise(c, b, t, 0.35, 0.22, 'bandpass', 400, 1.2, 4000); tone(c, b, t + 0.25, 1047, 0.2, 0.12, 'square', { f2: 1568, lp: 3000 }); },
+    tick: function (c, b, t) { tone(c, b, t, 880, 0.05, 0.12, 'square'); },
+    whoosh: function (c, b, t) { noise(c, b, t, 0.85, 0.22, 'bandpass', 3800, 1.4, 500); tone(c, b, t, 700, 0.85, 0.05, 'sawtooth', { f2: 120 }); },
+    rumble: function (c, b, t) { noise(c, b, t, 1.8, 0.5, 'lowpass', 160, 0.8, 70); tone(c, b, t, 52, 1.8, 0.35, 'sawtooth', { f2: 38 }); },
+    swirl: function (c, b, t) { noise(c, b, t, 0.7, 0.18, 'bandpass', 400, 2, 3000); tone(c, b, t, 300, 0.7, 0.12, 'triangle', { f2: 1200 }); tone(c, b, t + 0.35, 450, 0.5, 0.09, 'sine', { f2: 1800 }); },
+    inflate: function (c, b, t) { tone(c, b, t, 200, 1.0, 0.22, 'sine', { f2: 900 }); tone(c, b, t + 0.9, 1200, 0.25, 0.14, 'triangle', { f2: 600 }); noise(c, b, t + 1.0, 0.25, 0.25, 'bandpass', 2500, 1, 900); },
+    sting: function (c, b, t) { tone(c, b, t, 196, 0.6, 0.28, 'square', { f2: 150 }); tone(c, b, t + 0.12, 147, 0.8, 0.25, 'sawtooth', { f2: 100 }); noise(c, b, t, 0.3, 0.18, 'lowpass', 600, 0.8, 200); },
+    bid: function (c, b, t) { tone(c, b, t, 988, 0.08, 0.14, 'square', { lp: 4000, att: 0.001 }); tone(c, b, t + 0.07, 1319, 0.2, 0.15, 'square', { lp: 4500, att: 0.001, rel: 0.12 }); noise(c, b, t, 0.04, 0.08, 'highpass', 5000); },
+    pass: function (c, b, t) { tone(c, b, t, 440, 0.12, 0.13, 'triangle', { f2: 330 }); tone(c, b, t + 0.1, 294, 0.25, 0.13, 'triangle', { f2: 196 }); },
+    gavel: function (c, b, t) { tone(c, b, t, 180, 0.12, 0.35, 'sine', { f2: 70, att: 0.001 }); noise(c, b, t, 0.06, 0.3, 'lowpass', 1500); tone(c, b, t + 0.28, 180, 0.12, 0.35, 'sine', { f2: 70, att: 0.001 }); noise(c, b, t + 0.28, 0.06, 0.3, 'lowpass', 1500); seq(c, b, t + 0.6, [72, 76, 79, 84], 'triangle', 0.14, 0.09); },
+    lift: function (c, b, t) { tone(c, b, t, 262, 0.18, 0.14, 'triangle'); tone(c, b, t + 0.2, 330, 0.18, 0.14, 'triangle'); tone(c, b, t + 0.4, 392, 0.18, 0.14, 'triangle'); tone(c, b, t + 0.6, 523, 0.5, 0.16, 'triangle'); },
+    doom: function (c, b, t) { noise(c, b, t, 0.9, 0.45, 'lowpass', 220, 0.8, 60); tone(c, b, t, 110, 0.9, 0.3, 'sawtooth', 40); tone(c, b, t + 0.3, 73, 0.9, 0.25, 'square', 36); },
+    meteorHit: function (c, b, t) { noise(c, b, t, 0.5, 0.4, 'lowpass', 900, 0.8, 90); tone(c, b, t, 90, 0.4, 0.35, 'sine', 40); noise(c, b, t, 0.15, 0.25, 'highpass', 3000, 0.8, 3000); },
     swap: function (c, b, t) { noise(c, b, t, 0.3, 0.2, 'bandpass', 500, 1.2, 3500); noise(c, b, t + 0.3, 0.3, 0.2, 'bandpass', 3500, 1.2, 500); tone(c, b, t + 0.25, 900, 0.2, 0.1, 'triangle'); },
     freeze: function (c, b, t) { for (var i = 0; i < 7; i++) tone(c, b, t + i * 0.05, hz(96 + (i * 5) % 12), 0.3, 0.07, 'sine', { rel: 0.25 }); noise(c, b, t, 0.4, 0.08, 'highpass', 8000); },
     steal: function (c, b, t) { seq(c, b, t, [72, 79, 76, 84], 'square', 0.08, 0.05, { lp: 3000 }); tone(c, b, t + 0.25, 600, 0.2, 0.1, 'triangle', { f2: 1200 }); },
