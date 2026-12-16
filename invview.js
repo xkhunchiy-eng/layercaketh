@@ -1,7 +1,7 @@
 /* หน้าจอคลังไอเทม 3D: ไอเทมวางบนถาด เลื่อนด้วยล้อเมาส์ คลิกครั้งแรกดูคำอธิบาย คลิกอีกครั้งเพื่อใช้ + แอนิเมชันตอนใช้ของแต่ละชิ้น */
 (function (root, factory) { root.InvView = factory(root.GL3, root.ItemModels); })(typeof self !== 'undefined' ? self : this, function (G, ItemModels) {
   var M4 = G.M4, PI = Math.PI;
-  var USE_T = 1.2, FIT = { normal: 1.0, giant: 0.68, gamble: 0.85, triple: 0.9, double: 0.95, freeze: 0.78, slip: 0.92, ticket: 0.62, steal: 0.8, swap: 1.15, magnet: 0.9 };   // วินาทีของแอนิเมชันตอนใช้
+  var USE_T = 1.2, FIT = { d4: 0.7, d8: 0.8, d12: 0.78, d20: 0.72, normal: 1.0, giant: 0.68, gamble: 0.85, triple: 0.9, double: 0.95, freeze: 0.78, slip: 0.92, ticket: 0.62, steal: 0.8, rocket: 0.55, pick: 0.8, ringturn: 0.9, hook: 0.9, swap: 1.15, magnet: 0.9 };   // วินาทีของแอนิเมชันตอนใช้
   function ease(t) { return t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t); }
   function proj(vp, x, y, z, w, h) { var cx = vp[0] * x + vp[4] * y + vp[8] * z + vp[12], cy = vp[1] * x + vp[5] * y + vp[9] * z + vp[13], cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; return [(cx / cw * 0.5 + 0.5) * w, (1 - (cy / cw * 0.5 + 0.5)) * h]; }
 
@@ -190,7 +190,7 @@
       var cc = proj(this.vpS, this.shopPos(n, j), -0.45, 1.88, this.w, this.h), id2 = sh.stock[j], it = id2 && CakeGame.ITEMS[id2];
       o.save(); o.textAlign = 'center'; o.textBaseline = 'middle'; o.lineJoin = 'round';
       if (!it) { o.font = 'bold ' + Math.round(34 * S1 * 1.4) + 'px TAGBA,monospace'; o.lineWidth = 8 * S1; o.strokeStyle = '#000'; o.fillStyle = '#ddd'; o.strokeText('ขายแล้ว', cc[0], cc[1]); o.fillText('ขายแล้ว', cc[0], cc[1]); }
-      else { var ok = sh.can[j]; o.font = 'bold ' + Math.round(48 * S1 * 1.4) + 'px TAGBA,monospace'; var txt = String(it.price), tw = o.measureText(txt).width, r = 22 * S1 * 1.4; coin(o, cc[0] - tw / 2 - r * 0.9, cc[1], r, 1);
+      else { var ok = sh.can[j]; o.font = 'bold ' + Math.round(48 * S1 * 1.4) + 'px TAGBA,monospace'; var txt = String(sh.prices ? sh.prices[j] : it.price), tw = o.measureText(txt).width, r = 22 * S1 * 1.4; coin(o, cc[0] - tw / 2 - r * 0.9, cc[1], r, 1);
         o.fillStyle = '#000a'; o.textAlign = 'left'; o.fillText(txt, cc[0] - tw / 2 + r * 0.2 + 3 * S1, cc[1] + 5 * S1); o.fillStyle = ok ? '#ffe9a8' : '#ff6b6b'; o.fillText(txt, cc[0] - tw / 2 + r * 0.2, cc[1] + 2 * S1); }
       o.restore();
     }
@@ -218,6 +218,11 @@
         if (q.sel && self.use) return;   // ชิ้นที่ใช้ แยกวาดตามแอนิเมชัน
         R.draw(self.plate, M4.mul(M4.translate(q.x, q.y - 0.02 * 0, q.z), M4.scale(q.ps * 0.9, q.ps * 0.9, q.ps * 0.9)), null);
         R.draw(self.IM.mesh[q.id], M4.mul(M4.mul(q.m, M4.translate(0, 0, 0)), M4.scale(q.s, q.s, q.s)), null);
+        if (q.id === 'rocket') {
+          var pu = 1 + Math.sin(tt * 5) * 0.12, fl = 1 + Math.sin(tt * 23) * 0.18 + Math.sin(tt * 37) * 0.1;
+          R.draw(self.IM.mesh.rocketburst, M4.mul(q.m, M4.mul(M4.translate(0, 3.2 * q.s, 0), M4.mul(M4.rotZ(tt * 0.8), M4.scale(q.s * pu, q.s * pu, q.s * pu)))), { emis: [0.15, 0.15, 0.15], noCast: true });
+          R.draw(self.IM.mesh.rocketflame, M4.mul(q.m, M4.mul(M4.translate(0, 1.0 * q.s, 0), M4.scale(q.s * 1.5 * (0.9 + (fl - 1)), q.s * fl * 1.7, q.s * 1.5 * (0.9 + (fl - 1))))), { unlit: true, emis: [0.4, 0.25, 0.05], noCast: true });
+        }
       });
       if (self.use && selIt) { self._home = selIt; self._drawUse(selIt, up, tt, o); }
     };
@@ -234,6 +239,7 @@
   InvView.prototype._drawUse = function (q, up, tt, o) {
     var R = this.R, id = q.id, X = this._useXf(q, up), lock = id === 'lock', k = ease(((lock ? (up - 0.1) / 0.9 : up) - 0.22) / 0.78), s = X.s * (1 - k * 0.98) * (FIT[id] || 1), mesh = this.IM.mesh[id];
     var q0 = this._home; if (q0) R.draw(this.plate, M4.mul(M4.translate(q0.x, q0.y, q0.z), M4.scale(q0.ps * 0.9, q0.ps * 0.9, q0.ps * 0.9)), null);
+    if (id === 'rocket' || id === 'hook' || id === 'pick' || id === 'ringturn') return this._drawUseX(q, up, tt, o, X);
     if (s <= 0.01) return;
     var ang = 0.4 + tt * 0.6 + k * k * PI * 7 * (id === 'reverse' ? -1 : 1), sq = 1, sy = 1;   // หมุนเร็วขึ้นเรื่อยๆ แล้วหุบเข้าไป
     if (lock) {   // เต๋าล็อก: หันแม่กุญแจเข้าหากล้อง แล้ว "คลิก" ก่อนหุบ
@@ -244,6 +250,45 @@
     }
     var m = M4.mul(M4.translate(X.x, X.y + k * 0.5, X.z), M4.mul(M4.rotY(ang), M4.scale(s * sq, s * sy, s * sq)));
     R.draw(mesh, m, null);
+  };
+  // แอนิเมชันใช้ไอเทมเฉพาะตัว (พลุ/เบ็ด/คีบ/รูบิก)
+  InvView.prototype._drawUseX = function (q, up, tt, o, X) {
+    var R = this.R, id = q.id, IM = this.IM, s0 = X.s * (FIT[id] || 1), px = X.x, py = X.y, pz = X.z, rz = 0, ry = 0.4 + tt * 0.6, sx = 1, sy = 1, sh = 0, fade = 1, u;
+    var q0 = this._home; if (q0) R.draw(this.plate, M4.mul(M4.translate(q0.x, q0.y, q0.z), M4.scale(q0.ps * 0.9, q0.ps * 0.9, q0.ps * 0.9)), null);
+    function cl(a) { return a < 0 ? 0 : a > 1 ? 1 : a; }
+    function sm(a) { a = cl(a); return a * a * (3 - 2 * a); }
+    if (id === 'rocket') {
+      var fl = 1 + Math.sin(tt * 40) * 0.2 + Math.sin(tt * 27) * 0.12, lt = cl((up - 0.55) / 0.45), ch = up > 0.28 ? 1 : 0;
+      if (up > 0.28 && up < 0.55) { sh = Math.sin(tt * 70) * 0.03 * (1 + (up - 0.28) * 6); sy = 1 + Math.sin(tt * 30) * 0.03; }
+      py += lt * lt * 7 + (up >= 0.55 ? 0.1 : 0); s0 *= 1 - sm((lt - 0.8) / 0.2);
+      var big = up > 0.28 ? 1 + (up - 0.28) * 1.4 : 1;
+      if (s0 > 0.01) {
+        var m = M4.mul(M4.translate(px + sh, py, pz), M4.mul(M4.rotY(ry), M4.scale(s0 * 1.0, s0 * sy, s0)));
+        R.draw(IM.mesh.rocket, m, null);
+        if (ch) R.draw(IM.mesh.rocketflame, M4.mul(M4.translate(px + sh, py + 1.0 * s0, pz), M4.scale(s0 * 1.5 * big * (0.9 + (fl - 1)), s0 * fl * 1.7 * big, s0 * 1.5 * big * (0.9 + (fl - 1)))), { unlit: true, emis: [0.4, 0.25, 0.05], noCast: true });
+        R.draw(IM.mesh.rocketburst, M4.mul(M4.translate(px + sh, py + 3.2 * s0, pz), M4.mul(M4.rotZ(tt * 0.8), M4.scale(s0 * (1 + Math.sin(tt * 5) * 0.12) * (1 + lt * 2), s0 * (1 + lt * 2), s0))), { emis: [0.15, 0.15, 0.15], noCast: true });
+      }
+      return;
+    }
+    var m2, mesh = IM.mesh[id];
+    if (id === 'hook') {   // เหวี่ยงเบ็ด แล้วกระตุกดึงขึ้น
+      var sw = up < 0.62 ? Math.sin(up / 0.62 * PI * 2.5) * 0.55 * (1 - up / 0.62 * 0.4) : 0;
+      py += up < 0.5 ? -Math.sin(up / 0.5 * PI) * 0.35 : 0;
+      var pull = cl((up - 0.62) / 0.38); py += pull * pull * 4.5; s0 *= 1 - sm((pull - 0.75) / 0.25); rz = sw;
+      if (up > 0.5 && up < 0.62) rz = -0.25 * Math.sin((up - 0.5) / 0.12 * PI);
+      ry = 0.4 + tt * 0.6 * (1 - up);
+    } else if (id === 'pick') {   // เครื่องคีบ: หย่อนลง บีบ แล้วยกขึ้น
+      var dn = sm(up / 0.38), sqz = sm((up - 0.4) / 0.14), rise = cl((up - 0.6) / 0.4);
+      py += -dn * 0.75 + rise * rise * 4.5; sx = 1 - 0.35 * sqz; sy = 1 + 0.05 * sqz; s0 *= 1 - sm((rise - 0.75) / 0.25);
+      sh = up > 0.4 && up < 0.56 ? Math.sin(tt * 60) * 0.015 : 0; ry = 0.4 + tt * 0.6 * (1 - dn);
+    } else {   // รูบิก: บิดสองจังหวะ (หมุนทีละ 90°)
+      var t1 = sm((up - 0.2) / 0.2), t2 = sm((up - 0.5) / 0.2), twist = (t1 + t2) * PI / 2;
+      ry = 0.7 + twist; var kk = Math.abs(Math.sin(t1 * PI)) + Math.abs(Math.sin(t2 * PI)); sx = 1 + 0.12 * kk; sy = 1 - 0.1 * kk;
+      var fin = cl((up - 0.8) / 0.2); s0 *= 1 - sm(fin); py += fin * 1.2;
+    }
+    if (s0 <= 0.01) return;
+    m2 = M4.mul(M4.translate(px + sh, py, pz), M4.mul(M4.rotY(ry), M4.mul(M4.rotZ(rz), M4.scale(s0 * sx, s0 * sy, s0 * sx))));
+    R.draw(mesh, m2, null);
   };
   // ป้ายจำนวนมุมขวาบนของโมเดลแต่ละชิ้น
   InvView.prototype._badges = function (o, items, sc) {

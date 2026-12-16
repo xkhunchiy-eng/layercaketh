@@ -3,8 +3,8 @@
   if (typeof module === 'object' && module.exports) module.exports = factory(); else root.ItemModels = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   var PI = Math.PI;
-  var IDS = ['double', 'giant', 'slow', 'lock', 'gamble', 'triple', 'reverse', 'swap', 'steal', 'slip', 'freeze', 'magnet', 'ticket'];
-  var NAMES = { double: 'เต๋าคู่', giant: 'เต๋ายักษ์', slow: 'เต๋าช้า', lock: 'เต๋าล็อกเลข', gamble: 'เต๋าเสี่ยงดวง', triple: 'เต๋าสามลูก', reverse: 'เต๋ากลับด้าน', swap: 'ปืนสลับที่', steal: 'ขโมยเหรียญ', slip: 'ครีมลื่น', freeze: 'แช่แข็ง', magnet: 'แม่เหล็กดูดเหรียญ', ticket: 'ตั๋วทอง' };
+  var IDS = ['double', 'giant', 'slow', 'lock', 'gamble', 'triple', 'reverse', 'swap', 'steal', 'slip', 'freeze', 'magnet', 'ticket', 'rocket', 'hook', 'pick', 'ringturn', 'd4', 'd8', 'd12', 'd20'];
+  var NAMES = { d4: 'เต๋า 4 หน้า', d8: 'เต๋า 8 หน้า', d12: 'เต๋า 12 หน้า', d20: 'เต๋า 20 หน้า', double: 'เต๋าคู่', giant: 'เต๋ายักษ์', slow: 'เต๋าช้า', lock: 'เต๋าล็อกเลข', gamble: 'เต๋าเสี่ยงดวง', triple: 'เต๋าสามลูก', reverse: 'เต๋ากลับด้าน', swap: 'ปืนสลับที่', steal: 'ขโมยเหรียญ', slip: 'ครีมลื่น', freeze: 'แช่แข็ง', magnet: 'แม่เหล็กดูดเหรียญ', rocket: 'พลุพุ่ง', hook: 'เบ็ดตกปลา', pick: 'ล้วงไอเทม', ringturn: 'รูบิกป่วนวง', ticket: 'ตั๋วทอง' };
   var PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
   function cb(b, x, y, z, sx, sy, sz, col) { b.push().tr(x, y - sy / 2, z); b.box(sx, sy, sz, col); b.pop(); }   // กล่องจัดกึ่งกลาง
   function disc(b, x, y, z, ax, r, t, col, seg) { b.push().tr(x, y, z); if (ax === 'z') b.rx(PI / 2); else if (ax === 'x') b.rz(-PI / 2); b.cyl(r, r, t, seg || 12, col); b.pop(); }   // จานกลมบาง แกน y/z/x
@@ -88,6 +88,43 @@
     b.pop(); return out;
   }
   function shade(col, k) { var h = col.replace('#', ''), v = [0, 2, 4].map(function (o) { return Math.max(0, Math.min(255, Math.round(parseInt(h.substr(o, 2), 16) * k))); }); return '#' + v.map(function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join(''); }
+
+  // เต๋าหลายหน้า: d4 (ทรงสี่หน้า) d8n (แปดหน้า เลข 1-8) d12 (สิบสองหน้า) d20 (ยี่สิบหน้า)
+  function d4(b, s, body, ink) {
+    var R = s / 2, V = [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]].map(function (p) { return [p[0] * R * 0.6, p[1] * R * 0.6, p[2] * R * 0.6]; }), faces = [], L = 1;
+    [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]].forEach(function (f) { faces.push({ v: [V[f[0]], V[f[1]], V[f[2]]], label: L++ }); });
+    return polyDie(b, R * 0.6, faces, body, ink, R * 0.42);
+  }
+  function d8n(b, s, body, ink) {
+    var R = s / 2, faces = [], L = 1;
+    [1, -1].forEach(function (sx) { [1, -1].forEach(function (sy) { [1, -1].forEach(function (sz) { faces.push({ v: [[sx * R, 0, 0], [0, sy * R, 0], [0, 0, sz * R]], label: L++ }); }); }); });
+    return polyDie(b, R, faces, body, ink, R * 0.42);
+  }
+  function icoV() { var p = (1 + Math.sqrt(5)) / 2, V = []; [-1, 1].forEach(function (a) { [-1, 1].forEach(function (c) { V.push([0, a, c * p], [a, c * p, 0], [c * p, 0, a]); }); }); return V; }
+  function d20(b, s, body, ink) {
+    var R = s / 2, V = icoV().map(function (p) { var l = Math.hypot(p[0], p[1], p[2]); return [p[0] / l * R, p[1] / l * R, p[2] / l * R]; }), E = 2 / Math.hypot(1, (1 + Math.sqrt(5)) / 2) * R, faces = [], i, j, k, L = 1;
+    function dist(a, c) { return Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]); }
+    for (i = 0; i < 12; i++) for (j = i + 1; j < 12; j++) for (k = j + 1; k < 12; k++) if (Math.abs(dist(V[i], V[j]) - E) < 0.01 && Math.abs(dist(V[j], V[k]) - E) < 0.01 && Math.abs(dist(V[i], V[k]) - E) < 0.01) faces.push({ v: [V[i], V[j], V[k]], label: L++ });
+    return polyDie(b, R, faces, body, ink, R * 0.3);
+  }
+  function d12(b, s, body, ink) {
+    var R = s / 2, p = (1 + Math.sqrt(5)) / 2, ip = 1 / p, V = [], i, faces = [], L = 1;
+    [-1, 1].forEach(function (a) { [-1, 1].forEach(function (c) { [-1, 1].forEach(function (d) { V.push([a, c, d]); }); V.push([0, a * ip, c * p], [a * ip, c * p, 0], [c * p, 0, a * ip]); }); });
+    V = V.map(function (q) { var l = Math.hypot(q[0], q[1], q[2]); return [q[0] / l * R, q[1] / l * R, q[2] / l * R]; });
+    var N = []; [-1, 1].forEach(function (a) { [-1, 1].forEach(function (c) { N.push([0, a * p, c], [a * p, c, 0], [c, 0, a * p]); }); });
+    N = N.map(function (q) { var l = Math.hypot(q[0], q[1], q[2]); return [q[0] / l, q[1] / l, q[2] / l]; });
+    N.forEach(function (n) {
+      [1].forEach(function (sg) {
+        var nn = [n[0] * sg, n[1] * sg, n[2] * sg], vs = V.filter(function (q) { return (q[0] * nn[0] + q[1] * nn[1] + q[2] * nn[2]) > R * 0.7; });
+        if (vs.length !== 5) return;
+        var c = [0, 0, 0]; vs.forEach(function (q) { c[0] += q[0] / 5; c[1] += q[1] / 5; c[2] += q[2] / 5; });
+        var ax = Math.abs(nn[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0], u1 = v3n(v3cross(nn, ax)), u2 = v3cross(nn, u1);
+        vs.sort(function (a, c2) { return Math.atan2((a[0] - c[0]) * u2[0] + (a[1] - c[1]) * u2[1] + (a[2] - c[2]) * u2[2], (a[0] - c[0]) * u1[0] + (a[1] - c[1]) * u1[1] + (a[2] - c[2]) * u1[2]) - Math.atan2((c2[0] - c[0]) * u2[0] + (c2[1] - c[1]) * u2[1] + (c2[2] - c[2]) * u2[2], (c2[0] - c[0]) * u1[0] + (c2[1] - c[1]) * u1[1] + (c2[2] - c[2]) * u1[2]); });
+        faces.push({ v: vs, label: L++ });
+      });
+    });
+    return polyDie(b, R, faces, body, ink, R * 0.36);
+  }
   function d10(b, s, body, ink) {
     var h = s / 2, r = h * 0.92, a = 0.10557 * h, U = [], L = [], i, faces = [], T = [0, h, 0], Bt = [0, -h, 0];
     for (i = 0; i < 5; i++) { var an = i * 2 * PI / 5, an2 = an + PI / 5; U.push([Math.sin(an) * r, a, Math.cos(an) * r]); L.push([Math.sin(an2) * r, -a, Math.cos(an2) * r]); }
@@ -154,6 +191,10 @@
       b.push().tr(-0.52, 0, 0).ry(0.2); die(b, 0.9, '#ffffff', '#2a2433', 2, 5, 3); b.pop();
       b.push().tr(0.52, 0, 0.05).ry(-0.25); die(b, 0.9, '#ffffff', '#2a2433', 6, 4, 2); b.pop();
       b.push().tr(0, 0.9, -0.02).ry(0.5); die(b, 0.9, '#ffd43b', '#3a2a00', 1, 3, 6); b.pop();
+    } else if (id === 'd4') { b.push().ry(0.5).rx(-0.2); d4(b, 1.9, '#7bd88f', '#10331a'); b.pop();
+    } else if (id === 'd8') { b.push().ry(0.5); d8n(b, 1.6, '#5aa9ff', '#ffffff'); b.pop();
+    } else if (id === 'd12') { b.push().ry(0.5); d12(b, 1.7, '#ffb454', '#3a1f00'); b.pop();
+    } else if (id === 'd20') { b.push().ry(0.5); d20(b, 1.8, '#b27cff', '#ffffff'); b.pop();
     } else if (id === 'reverse') {
       b.push().ry(0.4); die(b, 1.35, '#19c2a0', '#ffffff', 5, 3, 2); b.pop();
     } else if (id === 'swap') {
@@ -214,6 +255,54 @@
       });
       if (!prop) [[0, 2.5, 0.0], [-0.85, 2.2, 0.15], [0.9, 2.35, -0.1]].forEach(function (q, k) { coin(b, q[0], q[1], q[2], 0.3, 'z'); b.push().tr(q[0], q[1], q[2] + 0.01 + k * 0); star(b, 0.1, '#e5a812', 0, 0, 0.08); b.pop(); });
       if (!prop) [[-0.35, 2.05], [0.4, 1.95], [0.05, 2.15]].forEach(function (q) { star(b, 0.08, '#fff1a8', q[0], q[1], 0.3); });
+    } else if (id === 'rocket') {
+      // พลุจรวดตัวอ้วนน่ารัก ลอยเหนือถาด มีเปลวไฟข้างล่าง (แยกเมช ใช้แอนิเมชัน)
+      b.push().tr(0, 1.0, 0); b.cyl(0.5, 0.5, 1.3, 12, '#ff5d7a'); b.pop();
+      b.push().tr(0, 1.35, 0); b.cyl(0.52, 0.52, 0.18, 12, '#fff6e0'); b.pop();
+      b.push().tr(0, 1.85, 0); b.cyl(0.52, 0.52, 0.18, 12, '#fff6e0'); b.pop();
+      b.push().tr(0, 2.3, 0); b.cyl(0.0, 0.5, 0.75, 12, '#ffd43b'); b.pop();
+      b.push().tr(0, 1.5, 0.49); b.sphere(0.2, 8, 6, '#74c0fc'); b.pop();
+      b.push().tr(0, 1.5, 0.62); b.sphere(0.1, 6, 4, '#ffffff'); b.pop();
+      for (i = 0; i < 3; i++) { b.push().ry(i * 2.0944).tr(0.5, 1.0, 0).rz(-0.35); b.box(0.35, 0.55, 0.1, '#4d96ff'); b.pop(); }
+      b.push().tr(0, 3.0, 0); b.cyl(0.04, 0.04, 0.2, 5, '#8a6a4a'); b.pop();
+    } else if (id === 'blob') {
+      b.push().tr(0, 0.5, 0); b.sphere(0.5, 8, 6, '#2a2a36'); b.pop(); b.push().tr(0.3, 0.7, 0.2); b.sphere(0.28, 6, 5, '#2a2a36'); b.pop(); b.push().tr(-0.3, 0.35, 0.15); b.sphere(0.3, 6, 5, '#33333f'); b.pop();
+    } else if (id === 'rocketburst') {
+      var bc = ['#ff6f91', '#ffd43b', '#74c0fc', '#8ce99a', '#ffa94d', '#da77f2'];
+      for (i = 0; i < 14; i++) { a = i / 14 * PI * 2; b.push().tr(Math.cos(a) * 0.95, Math.sin(a) * 0.95, 0); b.sphere(0.11, 5, 4, bc[i % 6]); b.pop(); }
+      for (i = 0; i < 7; i++) { a = i / 7 * PI * 2 + 0.2; b.push().tr(Math.cos(a) * 0.55, Math.sin(a) * 0.55, 0); b.sphere(0.08, 4, 3, '#ffffff'); b.pop(); }
+      b.push(); b.sphere(0.16, 6, 5, '#fff1a8'); b.pop();
+    } else if (id === 'rocketflame') {
+      b.push().tr(0, -0.6, 0).rx(PI); b.cyl(0, 0.36, 0.6, 9, '#ff922b'); b.pop();
+      b.push().tr(0, -0.4, 0).rx(PI); b.cyl(0, 0.22, 0.4, 9, '#ffe066'); b.pop();
+    } else if (id === 'hook') {
+      b.push().tr(0, -0.15, 0).sc(0.75);
+      b.push().tr(0, 0.9, 0); b.cyl(0.08, 0.08, 1.4, 7, '#d3d8de'); b.pop();
+      for (i = 0; i <= 12; i++) { a = i / 12 * 3.6; ball(b, 0.38 - Math.cos(a) * 0.38, 0.55 - Math.sin(a) * 0.5 + 0.35, 0, 0.09, '#e3e7ec', 6, 4); }
+      b.push().tr(0.72, 0.78, 0); b.cyl(0, 0.13, 0.35, 6, '#e3e7ec'); b.pop(); b.push().tr(0.1, 0.12, 0).sc(1.3, 1, 1); b.sphere(0.1, 5, 4, '#e3e7ec'); b.pop();
+      b.push().tr(0, 2.25, 0); b.cyl(0.2, 0.2, 0.1, 10, '#ff6f91'); b.pop(); disc(b, 0, 2.5, 0, 'z', 0.22, 0.05, '#ffd24a', 12);
+      b.push().tr(0, 2.3, 0).sc(1, 0.5, 1); b.sphere(0.3, 8, 5, '#ffb3cf'); b.pop();
+      b.pop();
+    } else if (id === 'pick') {
+      // เครื่องคีบ: สายสลิงกับก้ามคีบ 3 ง่าม
+      b.push().tr(0, 2.05, 0); b.cyl(0.4, 0.4, 0.18, 10, '#e03131'); b.pop();
+      b.push().tr(0, 1.1, 0); b.cyl(0.035, 0.035, 1.0, 5, '#d3d8de'); b.pop();
+      b.push().tr(0, 0.85, 0); b.cyl(0.28, 0.28, 0.3, 8, '#ffd43b'); b.pop();
+      for (i = 0; i < 3; i++) { a = i * 2.0944; b.push().ry(a).tr(0.15, 0.85, 0).rz(3.78); b.cyl(0.07, 0.07, 0.5, 5, '#c0c6cf'); b.pop(); b.push().ry(a).tr(0.45, 0.45, 0).rz(2.73); b.cyl(0.07, 0.025, 0.5, 5, '#c0c6cf'); b.pop(); }
+      if (!prop) { b.push().tr(0, 0.1, 0); b.sphere(0.28, 7, 5, '#ff6f91'); b.pop(); }
+    } else if (id === 'ringturn') {
+      // รูบิก 3x3 (ติดสี 6 ด้านแบบหน้าด้านหน้า/บน/ขวา)
+      var rc = ['#ff7fa8', '#ffb070', '#ffffff', '#ffe34d', '#7fe09a', '#7cc0ff'];
+      b.push().ry(0.6); b.push().tr(0, 0.15, 0); b.box(1.5, 1.5, 1.5, '#6a5590'); b.pop();
+      for (var rx = 0; rx < 3; rx++) for (var ry2 = 0; ry2 < 3; ry2++) {
+        var o2 = (rx - 1) * 0.5, p2 = (ry2 - 1) * 0.5 + 0.9;
+        b.push().tr(o2, p2 - 0.22, 0.8); b.box(0.44, 0.44, 0.1, rc[(rx * 2 + ry2) % 6]); b.pop();
+        b.push().tr(o2, p2 - 0.22, -0.8); b.box(0.44, 0.44, 0.1, rc[(rx * 2 + ry2 + 3) % 6]); b.pop();
+        b.push().tr(-0.8, p2 - 0.22, o2); b.box(0.1, 0.44, 0.44, rc[(rx + ry2 * 2 + 4) % 6]); b.pop();
+        b.push().tr(0.8, p2 - 0.22, o2); b.box(0.1, 0.44, 0.44, rc[(rx + ry2 * 2 + 1) % 6]); b.pop();
+        b.push().tr(o2, 1.65, (ry2 - 1) * 0.5); b.box(0.44, 0.07, 0.44, rc[(rx * 3 + ry2 + 2) % 6]); b.pop();
+      }
+      b.pop();
     } else if (id === 'ticket') {
       if (!prop) { b.push().tr(0, 0, 0); b.cyl(0.5, 0.6, 0.12, 14, '#b07a00'); b.pop(); b.push().tr(0, 0.1, 0); b.cyl(0.14, 0.22, 0.62, 10, '#d49a00'); b.pop(); }
       b.push().tr(0, prop ? 0.5 : 0.62, 0).rx(prop ? 0 : -0.15).ry(prop ? 0 : 0.25).sc(1.45);
@@ -234,12 +323,13 @@
   var ROLL = {
     normal: [['#ffffff', '#e0457b', 1.5]], double: [['#ffffff', '#2a2433', 1.35], ['#fff4d6', '#2a2433', 1.35]], giant: [['#e8363f', '#ffffff', 3.8, 'd10']],
     slow: [['#4dabf7', '#ffffff', 1.6]], lock: [['#ffd43b', '#3a2a00', 1.5]], gamble: [['#2a2a36', '#ff7a2a', 2.2, 'd8']],
-    triple: [['#ffffff', '#2a2433', 1.2], ['#ffffff', '#2a2433', 1.2], ['#ffd43b', '#3a2a00', 1.2]], reverse: [['#19c2a0', '#ffffff', 1.6]]
+    triple: [['#ffffff', '#2a2433', 1.2], ['#ffffff', '#2a2433', 1.2], ['#ffd43b', '#3a2a00', 1.2]], reverse: [['#19c2a0', '#ffffff', 1.6]],
+    d4: [['#7bd88f', '#10331a', 2.4, 'd4']], d8: [['#5aa9ff', '#ffffff', 2.6, 'd8n']], d12: [['#ffb454', '#3a1f00', 2.9, 'd12']], d20: [['#b27cff', '#ffffff', 3.2, 'd20']]
   };
   function make(G, R) {
-    var mesh = {}, roll = {}; IDS.concat(['stealp', 'slipp', 'ticketp', 'magnetp', 'lockchain', 'lockbody', 'lockshackle', 'lockkey', 'shard']).forEach(function (id) { mesh[id] = R.mesh(build(id, G)); });
+    var mesh = {}, roll = {}; IDS.concat(['blob', 'rocketburst', 'rocketflame', 'stealp', 'slipp', 'ticketp', 'magnetp', 'lockchain', 'lockbody', 'lockshackle', 'lockkey', 'shard']).forEach(function (id) { mesh[id] = R.mesh(build(id, G)); });
     var nb = new G.Builder(); nb.jit = 0.012; nb.push().ry(0.5); die(nb, 1.5, '#ffffff', '#e0457b'); nb.pop(); mesh.normal = R.mesh(nb);
-    Object.keys(ROLL).forEach(function (id) { roll[id] = ROLL[id].map(function (d) { var rb = new G.Builder(), fm = null; rb.jit = 0.012; if (d[3] === 'd10') fm = d10(rb, d[2], d[0], d[1]); else if (d[3] === 'd8') fm = d8(rb, d[2], d[0], d[1]); else die(rb, d[2], d[0], d[1]); return { mesh: R.mesh(rb), s: d[2], fm: fm }; }); });
+    Object.keys(ROLL).forEach(function (id) { roll[id] = ROLL[id].map(function (d) { var rb = new G.Builder(), fm = null; rb.jit = 0.012; if (d[3] === 'd10') fm = d10(rb, d[2], d[0], d[1]); else if (d[3] === 'd8') fm = d8(rb, d[2], d[0], d[1]); else if (d[3] === 'd4') fm = d4(rb, d[2], d[0], d[1]); else if (d[3] === 'd8n') fm = d8n(rb, d[2], d[0], d[1]); else if (d[3] === 'd12') fm = d12(rb, d[2], d[0], d[1]); else if (d[3] === 'd20') fm = d20(rb, d[2], d[0], d[1]); else die(rb, d[2], d[0], d[1]); return { mesh: R.mesh(rb), s: d[2], fm: fm }; }); });
     return { ids: IDS, names: NAMES, mesh: mesh, roll: roll };
   }
   make.IDS = IDS; make.NAMES = NAMES; make.build = build;

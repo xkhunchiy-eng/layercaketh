@@ -15,7 +15,7 @@
     if (!i || typeof i !== 'object') return;
     var x = clamp(num(i.x), -1, 1), y = clamp(num(i.y), -1, 1), l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
-    p.ix = x; p.iy = y; p.a = !!i.a;
+    if (i.a && !p.a) p.pe = (p.pe || 0) + 1; p.ix = x; p.iy = y; p.a = !!i.a;
     if (i.ax !== undefined) { p.ax = clamp(num(i.ax), 74, 406); p.ay = clamp(num(i.ay), 190, 390); }
   }
   function byslot(P, s) { for (var i = 0; i < P.length; i++) if (P[i].slot === s) return P[i]; return null; }
@@ -267,8 +267,8 @@
       if (sim.done) return; sim.time += dt;
       if (sim.pause > 0) { sim.pause -= dt; if (sim.pause <= 0) { if (sim.round >= ROUNDS) sim.done = true; else newRound(); } return; }
       var c = cur(); if (!c) { sim.done = true; return; }
-      if (c.a && !c.prev) { sim.pressure++; sim.presses++; if (sim.pressure >= sim.thr) explode(c.slot); }
-      sim.P.forEach(function (p) { p.prev = p.a; });
+      var np = c.pe || 0; sim.P.forEach(function (p) { p.pe = 0; p.prev = p.a; });
+      for (var k = 0; k < np && sim.boom < 0; k++) { sim.pressure++; sim.presses++; if (sim.pressure >= sim.thr) explode(c.slot); }
       if (sim.boom < 0) {
         sim.tt -= dt;
         if (sim.tt <= 0) {
@@ -313,9 +313,9 @@
       sim.rt -= dt;
       sim.P.forEach(function (p) {
         p.cd = Math.max(0, p.cd - dt); p.hit = Math.max(0, p.hit - dt);
-        if (role(p) === 1) { if (p.a && !p.prev && p.cd <= 0) { p.cd = CD; sim.shots.push({ x: p.ax, y: p.ay, t: 0, by: p.slot }); } }
+        if (role(p) === 1) { if ((p.pe > 0 || (p.a && !p.prev)) && p.cd <= 0) { p.cd = CD; sim.shots.push({ x: p.ax, y: p.ay, t: 0, by: p.slot }); } }
         else if (p.hit <= 0) { p.x = clamp(p.x + p.ix * 175 * dt, DXr[0], DXr[1]); p.y = clamp(p.y + p.iy * 175 * dt, DYr[0], DYr[1]); }
-        p.prev = p.a;
+        p.prev = p.a; p.pe = 0;
       });
       sim.shots.forEach(function (sh) {
         sh.t += dt;

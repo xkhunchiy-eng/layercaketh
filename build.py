@@ -13,14 +13,18 @@ for fam, fn in (('TAGBA', 'assets/pixel.ttf'), ('TAGBAMini', 'assets/pixelmini.t
 t = t.replace('/*FONTFACE*/', ff)
 pa, pj = os.path.join(d, 'assets/pattern_atlas.png'), os.path.join(d, 'assets/pattern.json')
 if os.path.exists(pa) and os.path.exists(pj): t = t.replace('{{PATSPR}}', '{{PATSPR}}window.PATSPR={img:"data:image/png;base64,%s",s:%s};' % (base64.b64encode(open(pa, 'rb').read()).decode(), open(pj).read()))
-pa2 = [os.path.join(d, 'assets/portrait%d.png' % i) for i in range(4)]
+pa2 = [os.path.join(d, 'assets/portrait%d.png' % i) for i in range(6)]
 if all(os.path.exists(x) for x in pa2): t = t.replace('{{PATSPR}}', 'window.PORTART=[%s];' % ','.join('"data:image/png;base64,%s"' % base64.b64encode(open(x, 'rb').read()).decode() for x in pa2) + '{{PATSPR}}')
+ad = os.path.join(d, 'audio')
+if os.path.isdir(ad):
+    fs_ = [f for f in sorted(os.listdir(ad)) if f.lower().endswith(('.mp3', '.ogg', '.wav', '.m4a'))]
+    if fs_: t = t.replace('{{PATSPR}}', 'window.AUDIO_B64={%s};' % ','.join('"audio/%s":"%s"' % (f, base64.b64encode(open(os.path.join(ad, f), 'rb').read()).decode()) for f in fs_) + '{{PATSPR}}')
 t = t.replace('{{PATSPR}}', '')
 gp = os.path.join(d, 'assets/char.glb')   # ถ้ามีไฟล์ตัวละครที่ปั้นเอง จะฝังลงในเกมให้อัตโนมัติ
 t = t.replace('{{CHARGLB}}', ('window.CHAR_GLB="%s";' % base64.b64encode(open(gp, 'rb').read()).decode()) if os.path.exists(gp) else '')
 t = t.replace('{{CAKEWS}}', ('window.CAKE_WS=%s;' % repr(os.environ['CAKE_WS'])) if os.environ.get('CAKE_WS') else '')
 os.makedirs(os.path.join(d, 'dist'), exist_ok=True)
-VER = '2.0.0'
+VER = '2.1.0'
 import hashlib
 _h = hashlib.md5()
 for _n in ['board.js', 'game.js', 'core.js', 'shared.js', 'minigames.js']: _h.update(open(os.path.join(d, 'src', _n), 'rb').read())

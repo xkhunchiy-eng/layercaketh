@@ -153,6 +153,12 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  const m = /^\/audio\/([\w.-]+\.(mp3|ogg|wav|m4a))$/.exec(u);
+  if (m) {
+    const f = path.join(__dirname, 'audio', m[1]), ty = { mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4' }[m[2]];
+    fs.readFile(f, (e, d) => { if (e) { res.writeHead(404); res.end('not found'); return; } res.writeHead(200, { 'content-type': ty, 'cache-control': 'public, max-age=3600' }); res.end(d); });
+    return;
+  }
   res.writeHead(404); res.end('not found');
 });
 server.on('upgrade', (req, sock) => {

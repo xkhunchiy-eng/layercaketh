@@ -28,7 +28,7 @@ var CakeNet = (function () {
     try { ws = new WebSocket(serverUrl()); } catch (e) { setTimeout(function () { fail('ที่อยู่เซิร์ฟเวอร์ไม่ถูกต้องค่ะ'); }, 0); return api; }
     timer = setTimeout(function () { fail('ต่อเซิร์ฟเวอร์เกมไม่ได้ค่ะ (หมดเวลา) ตรวจว่าเซิร์ฟเวอร์เปิดอยู่และใส่ที่อยู่ถูกต้อง'); }, 15000);
     ws.onopen = function () { opened = true; clearTimeout(timer); ping = setInterval(function () { api.send({ t: 'ping' }); }, 20000); cb.onOpen(api); };
-    ws.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m && m.t === 'pong') return; cb.onMessage(m); };
+    ws.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m && m.t === 'pong' && typeof m.c !== 'number') return; cb.onMessage(m); };
     ws.onclose = function () { clearTimeout(timer); clearInterval(ping); if (done) return; done = true; if (opened) cb.onClose(); else cb.onError('ต่อเซิร์ฟเวอร์เกมไม่ได้ค่ะ ลองใหม่อีกครั้ง'); };
     ws.onerror = function () { /* onclose จะแจ้งเอง */ };
     return api;

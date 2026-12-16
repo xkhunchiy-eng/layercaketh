@@ -21,7 +21,7 @@
   // สีชั่วคราวประจำช่อง (จะถูกแทนด้วยภาพตัวละครของผู้ใช้ทีหลัง)
   var PALETTE = ['#ff5d73', '#4dabf7', '#ffd43b', '#69db7c', '#b57cff', '#ff9a3d'];
   var SLOT_COLORS = PALETTE.slice(0, 4);   // สีของแต่ละช่อง (ถูกปรับตามสีที่ระบบกำหนดให้ผู้เล่น)
-  function okSkin(v) { v = +v; return v >= 0 && v <= 3 ? v | 0 : 0; }
+  function okSkin(v) { v = +v; return v >= 0 && v <= 5 ? v | 0 : 0; }
 
   function makeCode(rand) {
     rand = rand || Math.random;
@@ -78,7 +78,7 @@
   // กำหนดสีอัตโนมัติ: ไม่ให้ซ้ำกับใครในห้อง ลองสีประจำตัวละครก่อน (ลูกอมแดง เม็ดยาฟ้า เยลลี่เหลือง คัพเค้กเขียว)
   HostRoom.prototype._pickCol = function (skin, exceptId) {
     var used = {}; this.players.forEach(function (q) { if (q.id !== exceptId) used[q.col] = 1; });
-    if (!used[skin]) return skin;
+    if (skin < PALETTE.length && !used[skin]) return skin;
     for (var i = 0; i < PALETTE.length; i++) if (!used[i]) return i;
     return 0;
   };
@@ -124,9 +124,30 @@
     } else if (msg.t === 'roll') {
       var pl = this.players.get(id);
       if (pl && this.game) this.game.roll(pl.slot);
+    } else if (msg.t === 'step') {
+      var pd = this.players.get(id);
+      if (pd && this.game) this.game.step(pd.slot, msg.n | 0);
+    } else if (msg.t === 'path') {
+      var pq = this.players.get(id);
+      if (pq && this.game) this.game.pathStep(pq.slot, Array.isArray(msg.p) ? msg.p.slice(0, 20) : []);
+    } else if (msg.t === 'rocket') {
+      var pr2 = this.players.get(id); if (pr2 && this.game) this.game.rocketGo(pr2.slot, msg.d | 0);
+    } else if (msg.t === 'witch') {
+      var pw = this.players.get(id); if (pw && this.game) this.game.witchChoice(pw.slot, !!msg.yes);
+    } else if (msg.t === 'duel') {
+      var pd2 = this.players.get(id); if (pd2 && this.game) this.game.duelChoice(pd2.slot, typeof msg.n === 'number' ? msg.n : -1);
+    } else if (msg.t === 'aucbid' || msg.t === 'aucpass') {
+      var pa = this.players.get(id); if (pa && this.game) { if (msg.t === 'aucbid') this.game.aucBid(pa.slot, msg.n | 0); else this.game.aucPass(pa.slot, false); }
+    } else if (msg.t === 'rps') {
+      var pp2 = this.players.get(id); if (pp2 && this.game) this.game.rpsPick(pp2.slot, msg.c | 0);
+    } else if (msg.t === 'lift') {
+      var pl2 = this.players.get(id);
+      if (pl2 && this.game) this.game.liftChoice(pl2.slot, !!msg.yes);
     } else if (msg.t === 'skip') {
       var ps = this.players.get(id);
       if (ps && this.game) this.game.skipIntro(ps.slot);
+    } else if (msg.t === 'ping') {
+      this.send(id, { t: 'pong', c: msg.c });
     } else if (msg.t === 'in') {
       var pi = this.players.get(id);
       if (pi && this.game) this.game.simInput(pi.slot, { x: msg.x, y: msg.y, a: msg.a, ax: msg.ax, ay: msg.ay });
