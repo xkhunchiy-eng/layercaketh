@@ -681,5 +681,23 @@ body:has(#m-main.on) #patbg::after{background:radial-gradient(ellipse at 50% 30%
 .ah-bot .sp-btn{min-width:88px;font-size:1.5rem}
 
 /* START กึ่งกลางจริง */
-.startbtn{left:0!important;right:0!important;margin-left:auto!important;margin-right:auto!important;width:max-content!important;transform:translateY(-50%)!important;animation:pulse2 1.6s ease-in-out infinite!important}
+#btn-start-menu.startbtn{left:0!important;right:0!important;margin-left:auto!important;margin-right:auto!important;width:max-content!important;transform:translateY(-50%)!important;animation:pulse2 1.6s ease-in-out infinite!important}
 @keyframes pulse2{50%{transform:translateY(-50%) scale(1.05)}}
+
+/* ===== ไล่เฉดให้ UI มีมิติ (เข้ม→อ่อน) ===== */
+:root{--gl:linear-gradient(180deg,rgba(255,255,255,.34) 0,rgba(255,255,255,.08) 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.2) 100%)}
+button,.sp-btn,.slot.full,.sitem,#gshop,.lb-code,.lb-name,.itempop,#mgres,.rr,.musicbtn,.backlink{background-image:var(--gl)}
+.startbtn{background:linear-gradient(180deg,#ff7a80 0,#e0343c 55%,#b81d28 100%)!important}.startbtn:hover{filter:brightness(1.1)}
+.roomtop{background:linear-gradient(180deg,#52c96f 0,#2f9e44 55%,#1f7a33 100%)!important}.roomtop:hover{filter:brightness(1.08)}
+.cardL{background:linear-gradient(180deg,#5b7fd6 0,#3d5fb0 55%,#2a4585 100%)!important}
+.cardL input{background:linear-gradient(180deg,#fff0a0,#ffd24a 60%,#f2b52c)!important}
+.joincard{background:linear-gradient(180deg,#ffe486 0,#ffcf5a 55%,#f0a920 100%)!important}
+.joincard input{background:linear-gradient(180deg,#4a5896,#7a89cc)!important}
+.joincard button{background:linear-gradient(180deg,#ffd45c,#ffb000 55%,#f08a00)!important}
+.chside{background:linear-gradient(90deg,#4d5a94 0,#6c79ad 40%,#8f9bd0 100%)!important}
+.chtab{background:linear-gradient(90deg,#ffe58a,#ffd24a 50%,#f0ab25)!important}
+.chcard{background:linear-gradient(180deg,#ffffff55,#0003)!important;box-shadow:0 4px 0 #0004}
+.chcard.on{box-shadow:0 0 0 3px #fff,0 4px 0 3px #0005,0 0 18px #ffd24a}
+.titlebox{background:linear-gradient(180deg,#c92c3a,#961524 60%,#6e0d1a)!important}
+.rulesbtn{background:linear-gradient(180deg,#fff,#ffe1e4)!important}
+#chstage{background:linear-gradient(180deg,#1a2f66,#2e5a98 60%,#6aa0c8)}

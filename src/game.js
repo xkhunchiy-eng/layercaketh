@@ -8,7 +8,7 @@
 
   var Board = typeof CakeBoard !== 'undefined' ? CakeBoard : require('./board.js');
   var G = Object.freeze({
-    TOP: Board.TOP, ROUNDS: 3, CHERRY_PRICE: 90, SALE_PRICE: 70, LIFT_COST: 15, LIFT_COSTS: [15, 25, 30], DOOM_TURNS: 4, AUC_TIME: 10, AUC_START: 5, AUC_INC: [5, 10, 15], RPS_WINS: 2, RPS_MAX: 5, DOOM_D: { meteor: 8.2, shuffle: 8.0, inflate: 7.2, reset: 8.0 }, CHERRY_POINTS: 10, START_COINS: 10,
+    TOP: Board.TOP, ROUNDS: 3, CHERRY_PRICE: 90, SALE_PRICE: 70, LIFT_COST: 15, LIFT_COSTS: [15, 25, 30], DOOM_TURNS: 4, DOOM_RESPAWN: 5, AUC_TIME: 10, AUC_START: 5, AUC_INC: [5, 10, 15], RPS_WINS: 2, RPS_MAX: 5, DOOM_D: { meteor: 8.2, shuffle: 8.0, inflate: 7.2, reset: 8.0 }, CHERRY_POINTS: 10, START_COINS: 10,
     COIN_GAIN: 3, COIN_LOSS: 5, MINI_REWARDS: [12, 8, 5, 2], MINI_REWARDS_2: [15, 5], MINI_REWARDS_3: [13, 8, 3], RICH_BONUS: 3, AWARD_COUNT: 7,
     DICE_TIME: 2.5, RESULT_TIME: 3.6, CHERRY_TIME: 86400, CHERRY_ANIM: 4.5, PREP_TIME: 40, TURN_TIME: 86400, SHOP_TIME: 86400, INTRO_TIME: 27, INTRO_FAST: 17, STEP_TIME: 0.5,
     COUNTS: { coin: 22, minus: 12, mystery: 12, shop: 4, witch: 2, duel: 3 }, STAIRS_PER_TIER: 1, DIR_TIME: 86400, ROT_TIME: 6.5, WITCH_COST: 30, WITCH_CHANCE: 0.1, WITCH_BOMB: 20, DUEL_STAKE: 20, RPS_TIME: 86400,
@@ -167,6 +167,7 @@
   Game.prototype._d6 = function () { return 1 + Math.floor(this.rng() * 6); };
 
   Game.prototype._makeLayout = function () {
+    this.doomSpent = undefined; this.doomAt = undefined;
     var self = this, k, i, t;
     // ลิฟต์: ชั้นละ 1 จุด (ชั้นล่างและชั้นกลาง) อยู่ช่องไหนของชั้นก็ได้ ยกเว้นช่องที่ลิฟต์ปล่อยคนลงมา
     this.stairs = {};
@@ -181,9 +182,10 @@
     pool = this._shuffle(pool); free = this._shuffle(free);
     var lay = []; for (i = 0; i <= G.TOP; i++) lay.push('plain');
     pool.forEach(function (ty, j) { if (j < free.length) lay[free[j]] = ty; });
-    // ช่องหายนะ 2 ช่อง อยู่คนละชั้น (ชั้น 1-2 เท่านั้น) (วางทับช่องธรรมดา)
-    this._shuffle([0, 1]).forEach(function (tr) {
-      var cand = free.filter(function (n) { return Board.tier(n) === tr; }); if (cand.length) lay[cand[Math.floor(self.rng() * cand.length)]] = 'doom';
+    // ช่องหายนะ: ชั้น 1 และ 2 ชั้นละ 1 "ประตู" = 2 ช่องคู่ (วงนอก+วงใน) อยู่มุมเดียวกัน ปิดทางเดินวนทั้งชั้น เดินผ่านก็โดน
+    this._shuffle([0, 1]).slice(0, 1).forEach(function (tr) {
+      var cols = [], k; for (k = 0; k < Board.NO[tr]; k++) { var o = Board.BASE[tr] + k, ii2 = Board.BASE[tr] + Board.NO[tr] + k; if (free.indexOf(o) >= 0 && free.indexOf(ii2) >= 0) cols.push(k); }
+      if (cols.length) { var kc = cols[Math.floor(self.rng() * cols.length)]; lay[Board.BASE[tr] + kc] = 'doom'; lay[Board.BASE[tr] + Board.NO[tr] + kc] = 'doom'; }
     });
     lay[0] = 'start'; lay[G.TOP] = 'cherry';
     Object.keys(this.fire).forEach(function (n) { n = +n; if (lay[n] !== 'doom' && lay[n] !== 'start' && lay[n] !== 'cherry') lay[n] = 'fire'; });   // รอยอุกกาบาตอยู่ข้ามรอบ
@@ -386,7 +388,7 @@
         if (this.pos[slot] !== to) p.visited.push(this.pos[slot]);
       }
       if (this.layout[to] === 'shop' && ev.via < 0) this.next = 'shop';
-      else if (this.layout[to] === 'doom' && ev.via < 0 && this.pos[slot] === to && p.left <= 0) { this.next = 'doom'; this.doomBy = slot; this.stats.doom[slot]++; }
+      else if (this.layout[to] === 'doom' && ev.via < 0 && this.pos[slot] === to && !p.doomed) { p.doomed = true; this.doomAt = to; this.next = 'doom'; this.doomBy = slot; this.stats.doom[slot]++; }   // เดินผ่านก็โดน (ครั้งเดียวต่อเทิร์น)
       else if (this.layout[to] === 'witch' && ev.via < 0 && this.pos[slot] === to && this.coins[slot] >= G.WITCH_COST) this.next = 'witch';
       else if (this.layout[to] === 'duel' && ev.via < 0 && this.pos[slot] === to && this._duelCands(slot).length) this.next = 'duel';
       else if (!queued && this.pos[slot] === to && this.stairs[to] && Board.liftDest(to) >= 0 && this._canLift(slot, to)) this.next = 'liftask';
@@ -394,7 +396,7 @@
     if (p.left <= 0 && this.pend) { var fp = this.pos[slot], me = this; if (fp > 0 && this.order.some(function (o) { return o !== slot && me.pos[o] === fp; })) this.stats.meet[slot]++; }
     this.last = ev; if (text) this._say(text);
     ev.cd = this.coins.map(function (c, i) { return c - c0[i]; }); ev.tile = this.layout[to]; ev.evt = this._evt; ev.gift = this._gift; ev.steps = rpath ? rpath.length - 1 : 1;
-    var tl = this.layout[to]; if ((tl === 'fire' || tl === 'doom') && p.left > 0) tl = 'plain';
+    var tl = this.layout[to]; if ((tl === 'fire' && p.left > 0) || (tl === 'doom' && this.next !== 'doom')) tl = 'plain';
     var effect = (tl === 'coin' || tl === 'minus' || tl === 'mystery' || tl === 'shop' || tl === 'fire' || tl === 'doom') || ev.via >= 0;
     if ((ev.evt === 'slide' || ev.evt === 'wind') && ev.p2) extra = 1.5 + (ev.p2.nodes.length - 1) * 0.4 + 1.5 - G.RESULT_TIME;
     else if (ev.evt === 'swaprand' && ev.p2) extra = 2.4 - G.RESULT_TIME + 1.0;
@@ -427,7 +429,7 @@
       if (this.pend && this.pend.left > 0) return '';
       this.stats.trap[slot]++; this.stats.fire[slot]++; var lf = Math.min(G.FIRE_LOSS * (this.rev === 'tax' ? 2 : 1), this.coins[slot]); this.coins[slot] -= lf; this.stats.lost[slot] += lf; return ' หยุดบนช่องไฟอุกกาบาต! -' + lf;
     }
-    if (t === 'doom') return this.pend && this.pend.left > 0 ? '' : ' ลงช่องหายนะ!';
+    if (t === 'doom') return this.pend && this.pend.doomed ? '' : ' ลงช่องหายนะ!';
     if (t === 'shop') return ' ถึงร้านค้า!';
     if (t === 'witch') return ' พบแม่มดขนม!';
     if (t === 'duel') return ' ลงช่องท้าทาย!';
@@ -460,6 +462,14 @@
     Object.keys(this.fire).forEach(function (k) { if (self.cycle - self.fireBorn[k] >= G.DOOM_TURNS) { delete self.fire[k]; delete self.fireBorn[k]; var ix = self.fireList.indexOf(+k); if (ix >= 0) self.fireList.splice(ix, 1); if (self.layout[+k] === 'fire') self.layout[+k] = 'plain'; } });
     var before = this.inflList.length; this.inflList = this.inflList.filter(function (c) { return self.cycle - c < G.DOOM_TURNS; });
     if (this.inflList.length !== before) { this.infl = this.inflList.length; this.price = this._calcPrice(); }
+    if (this.doomSpent !== undefined && this.cycle - this.doomSpent >= G.DOOM_RESPAWN) {   // ประตูหายนะโผล่ใหม่ (ชั้น 1 หรือ 2 สุ่ม)
+      for (var tq = 0, order = this._shuffle([0, 1]); tq < order.length; tq++) {
+        var t = order[tq], b = Board.BASE[t], no = Board.NO[t], cols = [], k, okp = function (nd) { var l = self.layout[nd]; return !self.stairs[nd] && (l === 'plain' || l === 'coin' || l === 'minus') && nd !== 0 && nd !== Board.BASE[1] && nd !== Board.BASE[2]; };
+        for (k = 0; k < no; k++) if (okp(b + k) && okp(b + no + k)) cols.push(k);
+        if (!cols.length) continue;
+        var kc = cols[Math.floor(this.rng() * cols.length)]; this.layout[b + kc] = 'doom'; this.layout[b + no + kc] = 'doom'; this.doomSpent = undefined; break;
+      }
+    }
   };
   /* ---------- ช่องหายนะ: สุ่ม 1 ใน 4 เหตุการณ์ที่กระทบทั้งกระดานและอยู่ถาวรทั้งเกม ---------- */
   Game.prototype._doom = function (by) {
@@ -491,6 +501,8 @@
       movers.forEach(function (o) { moves[o] = [self.pos[o], 0]; self.pos[o] = 0; });
       text = 'เค้กสั่นสะเทือน! ทุกคนกลับไปจุดเริ่มต้น';
     }
+    // ประตูหายนะที่ถูกใช้แล้วจะหายไป แล้วโผล่ใหม่ในชั้นเดิมหลังผ่านไปหลายรอบมินิเกม
+    if (this.doomAt !== undefined) { var dt = Board.tier(this.doomAt), nn; for (nn = Board.BASE[dt]; nn < Board.BASE[dt] + Board.NO[dt] + Board.NI[dt]; nn++) if (this.layout[nn] === 'doom') this.layout[nn] = 'plain'; this.doomSpent = this.cycle; this.doomAt = undefined; }
     ev.moves = moves; ev.at = by >= 0 ? this.pos[by] : -1;
     this.last = ev; this.phase = 'busy'; this.timer = G.DOOM_D[kind]; this._say(text); this.onChange();
   };
@@ -677,7 +689,7 @@
     if (this.next === 'cherryask') { this.next = 'turn'; this.phase = 'cherry'; this.timer = tm('CHERRY_TIME'); this._say(this.names[this.cherrySlot] + ' เลือกว่าจะซื้อเชอร์รี่หรือไม่'); this.onChange(); return; }
     if (this.next === 'round') return this._newRound();
     if (this.next === 'rotate') { this.next = 'turn'; return this._cherryPhase(); }
-    if (this.next === 'doom') { this.next = 'walkcont'; return this._doom(this.doomBy); }
+    if (this.next === 'doom') { this.next = 'walkcont'; var dr = this._doom(this.doomBy); if (this.pend && (this.last.doom === 'shuffle' || this.last.doom === 'reset')) { this.pend.left = 0; this.pend.queue = []; } return dr; }
     if (this.next === 'shop') { this.next = 'turn'; return this._openShop(); }
     if (this.next === 'liftask') { this.next = 'turn'; this.phase = 'liftask'; this.timer = tm('CHERRY_TIME'); this.onChange(); return; }
     if (this.next === 'walkcont') { this.next = 'turn'; return this._resume(); }
@@ -831,6 +843,16 @@
     }
     // ช่องเริ่ม (โหนด 0) ต้องเป็นป้าย start เสมอ: สลับกับช่องที่ได้ป้าย start มา
     var si = lay.indexOf('start'); if (si > 0) { lay[si] = lay[0]; lay[0] = 'start'; }
+    // ประตูหายนะ: วงนอกกับวงในหมุนไม่เท่ากัน ต้องจัดช่องคู่ให้กลับมาอยู่มุมเดียวกัน (สลับป้ายกับช่องข้างเคียง ไม่ทับลิฟต์/จุดเริ่ม)
+    [0, 1].forEach(function (t) {
+      var oa = -1, ib = -1, k, b = Board.BASE[t], no = Board.NO[t];
+      for (k = 0; k < no; k++) { if (lay[b + k] === 'doom') oa = k; if (lay[b + no + k] === 'doom') ib = k; }
+      if (oa < 0 || ib < 0 || oa === ib) return;
+      var okT = function (n) { return !nStairs[n] && lay[n] !== 'start' && lay[n] !== 'cherry' && lay[n] !== 'doom'; };
+      var ti = b + no + oa;
+      if (okT(ti)) { var tmp = lay[ti]; lay[ti] = 'doom'; lay[b + no + ib] = tmp; }
+      else if (okT(b + ib)) { var tm2 = lay[b + ib]; lay[b + ib] = 'doom'; lay[b + oa] = tm2; }
+    });
     this.layout = lay; this.stairs = nStairs; this.traps = nTraps;
     this.slots.forEach(function (s) { if (mv[self.pos[s.slot]] !== undefined) self.pos[s.slot] = mv[self.pos[s.slot]]; });
     this.rotEv = { seq: this.rotEv.seq + 1, k: ks };

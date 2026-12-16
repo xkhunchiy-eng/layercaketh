@@ -688,7 +688,7 @@ var Cake3D = (function () {
   }
   var _portraits = null;
   function portraits(hexes, size) {
-    if (_portraits) return _portraits; size = size || 220; var art = window.PORTART && window.PORTART.length >= 4 ? window.PORTART.slice(0, 4) : [];
+    if (_portraits) return _portraits; size = size || 220; var art = window.PORTART && window.PORTART.length >= 4 ? window.PORTART.slice(0, 6) : [];
     var cv = document.createElement('canvas'); cv.width = size; cv.height = size;
     var R = new G.Renderer(cv); R.resize(size, size); var out = art.slice(), bgs = ['#ffd0de', '#cfe7ff', '#fff0b8', '#d3f5d8', '#ffe2c4', '#e6d9ff'];
     var pb = new G.Builder(); pb.jit = 0; pb.cyl(0.01, 0.01, 0.01, 4, '#ffffff'); var dummy = R.mesh(pb);

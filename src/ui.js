@@ -22,7 +22,7 @@
   }
   function audScreen(name) {
     if (!window.CakeAudio) return;
-    var t = name === 'game' ? 'board' : name === 'arena' ? 'chase' : name === 'mg' ? (S.mg && S.mg.def && S.mg.def.v3 !== 'redlight' && S.mg.id !== 'redlight' ? CakeAudio.trackFor(S.mg.id) : null) : 'menu';
+    var t = name === 'game' ? 'board' : name === 'arena' ? 'chase' : name === 'mg' ? (S.mg && S.mg.def && S.mg.def.v3 !== 'redlight' && S.mg.id !== 'redlight' ? CakeAudio.trackFor(S.mg.id) : null) : name === 'menu' ? 'xmas' : 'menu';
     CakeAudio.music(t);
   }
   // เพลงบนกระดานตามสถานการณ์: ประมูล / ดวล / แม่มด / ยอดเค้ก (หายนะผูกกับคัตซีนใน startCut)
@@ -42,7 +42,7 @@
   document.addEventListener('pointerdown', function (e) {
     if (!window.CakeAudio) return; CakeAudio.resume();
     var b = e.target && e.target.closest ? e.target.closest('button') : null;
-    if (b && !b.disabled) CakeAudio.sfx('click');
+    if (b && !b.disabled) CakeAudio.sfx(document.body.classList.contains('ingame') ? 'click' : 'bell');   // เมนู/ห้องรอ = กระดิ่งคริสต์มาส
   }, true);
 
   /* ---------- ห้องทดสอบไอเทม: ดูโมเดล/แอนิเมชัน/ทอยเต๋า/ร้านค้า ได้ทีละชิ้น ---------- */
