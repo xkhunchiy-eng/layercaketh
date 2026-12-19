@@ -239,6 +239,7 @@
     cream: 'funk', slice: 'funk', chairs: 'funk'
   };
   CA.trackFor = function (id) { return MG_TRACK[id] || 'arcade'; };
+  TRACKS.doom_rotate = TRACKS.doom_shuffle;
   CA.TRACKS = TRACKS;
 
   function parseMel(tr) {
@@ -317,7 +318,7 @@
     var now = ctx.currentTime;
     S.tracks.forEach(function (T) {
       if (T.dead || T.file) return;
-      while (T.next < now + 0.35) {
+      while (T.next < now + 2.5) {
         schedBar(ctx, T.gain, T.tr, T.bar, T.next); T.bar++; T.next += 4 * 60 / T.tr.bpm;
       }
     });
@@ -331,7 +332,7 @@
     CA._fbuf[tr.file] = 'load';
     try { var emb = root.AUDIO_B64 && root.AUDIO_B64[tr.file]; (emb ? Promise.resolve().then(function () { var bin = atob(emb), u = new Uint8Array(bin.length); for (var q = 0; q < bin.length; q++) u[q] = bin.charCodeAt(q); return u.buffer; }) : fetch(tr.file).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }))
       .then(function (ab) { return new Promise(function (ok, no) { ctx.decodeAudioData(ab, ok, no); }); })
-      .then(function (b) { CA._fbuf[tr.file] = b; if (S.cur === name) { S.cur = null; CA.music(name); } }).catch(function () { CA._fbuf[tr.file] = null; }); } catch (e) { CA._fbuf[tr.file] = null; }
+      .then(function (b) { var pk = 0, d0 = b.getChannelData(0), st = Math.max(1, Math.floor(d0.length / 4000)); for (var z = 0; z < d0.length; z += st) { var av = Math.abs(d0[z]); if (av > pk) pk = av; } if (pk < 0.002) throw new Error('silent'); CA._fbuf[tr.file] = b; if (S.cur === name) { S.cur = null; CA.music(name); } }).catch(function () { CA._fbuf[tr.file] = null; if (!CA._rt) CA._rt = {}; if (!CA._rt[tr.file]) { CA._rt[tr.file] = 1; setTimeout(function () { CA._fbuf[tr.file] = undefined; loadFile(name); }, 1500); } }); } catch (e) { CA._fbuf[tr.file] = null; }
   }
   CA.music = function (name, o) {
     o = o || {};
@@ -343,7 +344,7 @@
     if (!name || !TRACKS[name]) { if (!S.timer && S.tracks.length) S.timer = setInterval(tick, 40); return; }
     var tr = TRACKS[name];
     // ไฟล์เสียงภายนอก (ถ้ามี audio/<ชื่อ>.mp3 วางข้างเกม จะเล่นแทนเสียงสังเคราะห์; ไม่มีก็ใช้เสียงสังเคราะห์เหมือนเดิม)
-    if (tr.file) {
+    if (tr.file && !CA.synthOnly) {
       var fb = CA._fbuf[tr.file];
       if (fb === undefined) { loadFile(name);       } else if (fb && fb !== 'load') {
         var fg = ctx.createGain(), src = ctx.createBufferSource(); fg.gain.setValueAtTime(0, t); fg.gain.linearRampToValueAtTime(tr.fvol || 1, t + 1.2); fg.connect(musicBus);
@@ -367,8 +368,12 @@
   CA.busMusic = function () { ensure(); return musicBus; };
   CA.busSfx = function () { ensure(); return sfxBus; };
   CA.ctx = function () { return ensure(); };
-  CA.resume = function () { if (ensure() && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } if (ctx && !CA._pre) { CA._pre = 1; Object.keys(TRACKS).forEach(function (n) { loadFile(n); }); } };
+  CA.resume = function () { if (ensure() && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } if (ctx && !CA._pre) { CA._pre = 1; var q = Object.keys(TRACKS), qi = 0; (function nx() { if (qi >= q.length) return; loadFile(q[qi++]); setTimeout(nx, 4000); })(); } };
+  try { CA.synthOnly = localStorage.getItem('cp_synth') === '1'; } catch (e) {}
+  CA.setSynth = function (v) { CA.synthOnly = !!v; try { localStorage.setItem('cp_synth', v ? '1' : '0'); } catch (e) {} var c = S.cur; S.cur = null; if (c) CA.music(c); };
   CA.current = function () { return S.cur; };
+  CA.diag = function () { var n = 0, bad = 0; for (var k in CA._fbuf) { if (CA._fbuf[k] && CA._fbuf[k] !== 'load') n++; else if (CA._fbuf[k] === null) bad++; } return 'ctx=' + (ctx ? ctx.state : 'none') + (CA.synthOnly ? ' · โหมดสังเคราะห์' : '') + ' · ไฟล์เพลงโหลดแล้ว ' + n + (bad ? ' (พัง ' + bad + ')' : '') + ' · เพลง=' + (S.music ? 'เปิด' : 'ปิด') + ' ' + Math.round(S.vm * 100) + '% · เพลงที่เล่น=' + (S.cur || '-') + ' · tracks=' + S.tracks.filter(function (T) { return !T.dead; }).length; };
+  CA.testMusic = function () { S.music = true; try { localStorage.setItem('cp_music', '1'); } catch (e) {} if (S.vm < 0.3) CA.setVol('m', 1); if (S.vM < 0.3) CA.setVol('M', 1); S.muted = false; try { localStorage.setItem('cp_mute', '0'); } catch (e) {} CA.resume(); applyVol(); var c = S.cur; S.cur = null; CA.music(c || 'menu'); };
 
   /* ---------- เอฟเฟกต์ ---------- */
   function seq(c, b, t, notes, type, v, d, o) { notes.forEach(function (m, i) { tone(c, b, t + i * d, hz(m), d * 1.6, v, type, o); }); }

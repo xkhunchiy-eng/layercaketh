@@ -19,9 +19,9 @@
   var ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
   // สีชั่วคราวประจำช่อง (จะถูกแทนด้วยภาพตัวละครของผู้ใช้ทีหลัง)
-  var PALETTE = ['#ff5d73', '#4dabf7', '#ffd43b', '#69db7c', '#b57cff', '#ff9a3d'];
+  var PALETTE = ['#ff5d73', '#4dabf7', '#ffd43b', '#69db7c', '#b57cff', '#ff9a3d', '#ff8fb3'];
   var SLOT_COLORS = PALETTE.slice(0, 4);   // สีของแต่ละช่อง (ถูกปรับตามสีที่ระบบกำหนดให้ผู้เล่น)
-  function okSkin(v) { v = +v; return v >= 0 && v <= 5 ? v | 0 : 0; }
+  function okSkin(v) { v = +v; return v >= 0 && v <= 6 ? v | 0 : 0; }
 
   function makeCode(rand) {
     rand = rand || Math.random;
@@ -65,13 +65,16 @@
     this.players = new Map();
     this.game = null;
     this.GameClass = opts.Game || null;
+    this.maxPlayers = Math.min(CFG.MAX_PLAYERS, Math.max(2, (opts.maxPlayers | 0) || CFG.MAX_PLAYERS));   // เจ้าของห้องเลือกตอนสร้างห้อง
+    this.rounds = Math.min(6, Math.max(1, (opts.rounds | 0) || 2));
+    this.pk = Math.max(-2, Math.min(2, opts.pk | 0)); this.pl = Math.max(-2, Math.min(2, opts.pl | 0));   // ช่องแถบราคาเชอร์รี่/ลิฟต์ (0 = ค่าแนะนำ)
     this.sendAll = !!opts.sendAll;   // เซิร์ฟเวอร์ส่งให้ทุกคน (รวมเจ้าของห้อง)
   }
 
   HostRoom.prototype._freeSlot = function () {
     var used = {};
     this.players.forEach(function (p) { used[p.slot] = true; });
-    for (var i = 0; i < CFG.MAX_PLAYERS; i++) if (!used[i]) return i;
+    for (var i = 0; i < this.maxPlayers; i++) if (!used[i]) return i;
     return -1;
   };
 
@@ -207,7 +210,7 @@
     var self = this, slots = [];
     this.players.forEach(function (p) { slots.push({ slot: p.slot, name: p.name }); });
     slots.sort(function (a, b) { return a.slot - b.slot; });
-    this.game = new GC(slots, { onChange: function () { self.pushGame(); }, intro: true });
+    this.game = new GC(slots, { onChange: function () { self.pushGame(); }, intro: true, rounds: this.rounds, prices: GC.recommendPrices(this.maxPlayers, this.rounds, this.pk, this.pl) });
     this.phase = 'game';
     this.pushLobby();
     this.pushGame();
@@ -290,7 +293,8 @@
     var players = [];
     this.players.forEach(function (q) { players.push({ slot: q.slot, name: q.name, host: q.host, ready: !!q.ready, skin: q.skin || 0, col: q.col || 0 }); });
     players.sort(function (a, b) { return a.slot - b.slot; });
-    return { t: 'lobby', phase: this.phase, code: this.code, players: players };
+    var GC = this.GameClass || (typeof CakeGame !== 'undefined' ? CakeGame.Game : null);
+    return { t: 'lobby', phase: this.phase, code: this.code, players: players, max: this.maxPlayers, rounds: this.rounds, pr: GC ? GC.recommendPrices(this.maxPlayers, this.rounds, this.pk, this.pl) : null };
   };
 
   HostRoom.prototype.pushLobby = function () {

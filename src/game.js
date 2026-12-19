@@ -8,11 +8,11 @@
 
   var Board = typeof CakeBoard !== 'undefined' ? CakeBoard : require('./board.js');
   var G = Object.freeze({
-    TOP: Board.TOP, ROUNDS: 3, CHERRY_PRICE: 90, SALE_PRICE: 70, LIFT_COST: 15, LIFT_COSTS: [15, 25, 30], DOOM_TURNS: 4, DOOM_RESPAWN: 5, AUC_TIME: 10, AUC_START: 5, AUC_INC: [5, 10, 15], RPS_WINS: 2, RPS_MAX: 5, DOOM_D: { meteor: 8.2, shuffle: 8.0, inflate: 7.2, reset: 8.0 }, CHERRY_POINTS: 10, START_COINS: 10,
-    COIN_GAIN: 3, COIN_LOSS: 5, MINI_REWARDS: [12, 8, 5, 2], MINI_REWARDS_2: [15, 5], MINI_REWARDS_3: [13, 8, 3], RICH_BONUS: 3, AWARD_COUNT: 7,
+    TOP: Board.TOP, ROUNDS: 3, CHERRY_PRICE: 90, SALE_PRICE: 70, LIFT_COST: 15, LIFT_COSTS: [15, 25, 30], DOOM_TURNS: 5, DOOM_END_D: 6.2, DOOM_RESPAWN: 5, AUC_TIME: 10, AUC_START: 5, AUC_INC: [5, 10, 15], RPS_WINS: 2, RPS_MAX: 5, DOOM_D: { meteor: 8.2, shuffle: 8.0, inflate: 7.2, reset: 8.0, rotate: 8.4 }, CHERRY_POINTS: 10, START_COINS: 10,
+    COIN_GAIN: 3, COIN_LOSS: 8, MINI_REWARDS: [12, 8, 5, 2], MINI_REWARDS_2: [15, 5], MINI_REWARDS_3: [13, 8, 3], RICH_BONUS: 3, AWARD_COUNT: 12,
     DICE_TIME: 2.5, RESULT_TIME: 3.6, CHERRY_TIME: 86400, CHERRY_ANIM: 4.5, PREP_TIME: 40, TURN_TIME: 86400, SHOP_TIME: 86400, INTRO_TIME: 27, INTRO_FAST: 17, STEP_TIME: 0.5,
     COUNTS: { coin: 22, minus: 12, mystery: 12, shop: 4, witch: 2, duel: 3 }, STAIRS_PER_TIER: 1, DIR_TIME: 86400, ROT_TIME: 6.5, WITCH_COST: 30, WITCH_CHANCE: 0.1, WITCH_BOMB: 20, DUEL_STAKE: 20, RPS_TIME: 86400,
-    FIRE_LOSS: 12, FIRE_PER_EVENT: [4, 3, 3], FIRE_MAX: 24, INFL_STEP: 0.2, INFL_MAX: 3, ROCKET_STEPS: 10, ROCKET_HIT: 10   // ที่เหลือเป็นช่องธรรมดา
+    FIRE_LOSS: 12, FIRE_PASS: 6, FIRE_PER_EVENT: [4, 3, 3], FIRE_MAX: 24, INFL_STEP: 0.2, INFL_MAX: 3, ROCKET_STEPS: 10, ROCKET_HIT: 10   // ที่เหลือเป็นช่องธรรมดา
   });
   var SHORT = { TURN_TIME: 25, SHOP_TIME: 30, CHERRY_TIME: 20, DIR_TIME: 15, RPS_TIME: 12, AUC_TIME: 10 };   // ใช้เฉพาะการทดสอบ/จำลอง (Game.shortTimers = true) ของจริงไม่จำกัดเวลาคิด
   var AWARDS = [   // คลังรางวัลโบนัสตอนจบเกม: สุ่มมาประกาศ 5 รางวัล แต้มต่างกัน (แต้มสูงประกาศท้ายๆ)
@@ -95,7 +95,7 @@
     rocket:  { name: 'พลุพุ่ง', kind: 'd', price: 32, desc: 'ใช้แทนเต๋า ขี่พลุพุ่ง 10 ช่องตามวง เลือกซ้าย/ขวา ชนเพื่อนระหว่างทางแย่ง 10 เหรียญ (ไม่เก็บเหรียญ/กับดักระหว่างทาง)' },
     hook:    { name: 'เบ็ดตกปลา', kind: 'p', price: 34, target: true, desc: 'เกี่ยวเพื่อน (อยู่ห่างชั้นเราไม่เกิน 1 ชั้น) มายืนช่องเดียวกัน และโดนผลของช่องนี้ด้วย' },
     pick:    { name: 'ล้วงไอเทม', kind: 'p', price: 36, target: true, desc: 'สุ่มขโมยไอเทม 1 ชิ้นจากเป้าหมาย' },
-    ringturn:{ name: 'รูบิกป่วนวง', kind: 'p', price: 24, ringTarget: true, desc: 'บิดรูบิก! หมุนวงที่ผู้เล่นที่เลือกยืนอยู่ 2 ช่อง (เลือกทิศได้) ทุกอย่างบนวงหมุนตาม' },
+    ringturn:{ name: 'รูบิกป่วนวง', kind: 'p', price: 24, desc: 'บิดรูบิกทั้งกระดาน 1 ครั้ง! ทุกวงหมุนไม่เท่ากัน ทุกคนและช่องพิเศษหมุนตามไปด้วย' },
     ticket:  { name: 'ตั๋วทอง', kind: 'c', price: 12, desc: 'เหรียญรางวัลมินิเกมครั้งถัดไปคูณ 2 (ได้อย่างน้อย 16)' }
   };
   var ITEM_IDS = Object.keys(ITEMS);
@@ -116,14 +116,13 @@
 
   // เหตุการณ์ช่องปริศนา (น้ำหนักเท่ากันทุกอย่าง)
   var EVENTS = [
-    { id: 'coins', name: 'เหรียญตกจากฟ้า', desc: 'ได้เหรียญ +6' },
-    { id: 'spill', name: 'ครีมหกใส่กระเป๋า', desc: 'เสียเหรียญ -5' },
+    { id: 'coins', name: 'เหรียญตกจากฟ้า', desc: 'ได้เหรียญ +10' },
+    { id: 'spill', name: 'ครีมหกใส่กระเป๋า', desc: 'เสียเหรียญ -8' },
     { id: 'wind', name: 'ลมพัดหลัง', desc: 'ก้าวหน้า 3 ช่อง' },
     { id: 'slide', name: 'ลื่นล้ม', desc: 'ถอยหลัง 3 ช่อง' },
     { id: 'treat', name: 'แจกขนม', desc: 'ทุกคนได้เหรียญ +2' },
     { id: 'gift', name: 'ของขวัญลึกลับ', desc: 'ได้ไอเทมสุ่ม 1 ชิ้น (ถ้าช่องเต็มก็ไม่ได้อะไร)' },
-    { id: 'thief', name: 'โจรขนม', desc: 'ขโมย 4 เหรียญจากคนสุ่ม' },
-    { id: 'swaprand', name: 'เค้กสั่น', desc: 'สลับที่กับคนสุ่ม' },
+    { id: 'thief', name: 'โจรขนม', desc: 'ขโมย 6 เหรียญจากคนสุ่ม' },
     { id: 'tax', name: 'ภาษีหวาน', desc: 'ทุกคนเสียเหรียญ -2' }
   ];
 
@@ -131,6 +130,9 @@
     opts = opts || {};
     this.rng = opts.rng || Math.random;
     this.onChange = opts.onChange || function () {};
+    this.rounds = Math.min(6, Math.max(1, (opts.rounds | 0) || G.ROUNDS));
+    var pr = Game.recommendPrices(slots.length, this.rounds, 0); if (opts.prices) pr = opts.prices;
+    this.cherryPrice = pr.cherry; this.salePrice = pr.sale; this.liftCosts = pr.lifts;   // จำนวนรอบ (เชอร์รี่ที่ต้องซื้อจนจบเกม) เจ้าของห้องเลือกได้
     this.slots = slots.slice();              // [{slot,name}]
     this.names = {};
     var self = this;
@@ -192,7 +194,16 @@
     return lay;
   };
 
-  Game.prototype._calcPrice = function () { return Math.round((this.rev === 'sale' ? G.SALE_PRICE : G.CHERRY_PRICE) * (1 + G.INFL_STEP * this.infl)); };
+  /* ราคาแนะนำของเชอร์รี่/ลิฟต์ ตามจำนวนผู้เล่นและจำนวนรอบ (ค่าประมาณจากการจำลอง ไม่ใช่ค่าที่วัดจากการเล่นจริง)
+     k = ขั้นที่เจ้าของห้องปรับ −5..+5 (ขั้นละ 10% จากค่าแนะนำ) k=0 คือค่ากลาง/ค่าแนะนำ */
+  Game.recommendPrices = function (n, rounds, kc, kl) {   // kc = ช่องแถบเชอร์รี่, kl = ช่องแถบลิฟต์ (−2..+2, 0 = ค่าแนะนำ ช่องละ 20%)
+    n = Math.max(2, Math.min(4, n | 0 || 2)); rounds = Math.max(1, Math.min(6, rounds | 0 || 2));
+    kc = Math.max(-2, Math.min(2, kc | 0)); kl = Math.max(-2, Math.min(2, kl | 0));
+    var pf = { 2: 0.9, 3: 0.95, 4: 1 }[n], rf = [0, 0.85, 1, 1, 1.05, 1.1, 1.15][rounds], f = pf * rf, fc = f * (1 + 0.2 * kc), fl = f * (1 + 0.2 * kl);
+    function r5(x) { return Math.max(5, Math.round(x / 5) * 5); }
+    return { cherry: r5(G.CHERRY_PRICE * fc), sale: r5(G.SALE_PRICE * fc), lifts: G.LIFT_COSTS.map(function (c) { return Math.max(3, Math.round(c * fl)); }) };
+  };
+  Game.prototype._calcPrice = function () { return Math.round((this.rev === 'sale' ? this.salePrice : this.cherryPrice) * (1 + G.INFL_STEP * this.infl)); };
   Game.prototype.itemPrice = function (id) { return Math.round(ITEMS[id].price * (1 + G.INFL_STEP * this.infl)); };
   Game.prototype._roundStart = function () {
     var self = this;
@@ -234,7 +245,7 @@
       }
       if (id === 'pick' && !this.items[t].length) { this._say(this.names[t] + ' ไม่มีไอเทมให้ล้วง'); this.onChange(); return false; }
     }
-    list.splice(idx, 1); this.useFx = { seq: this.useFx.seq + 1, slot: slot, id: id, target: t >= 0 ? t : rtSlot };
+    list.splice(idx, 1); this.useFx = { seq: this.useFx.seq + 1, slot: slot, id: id, target: t >= 0 ? t : (id === 'ringturn' ? slot : rtSlot) };
     this.stats.items[slot]++; if (id === 'swap' || id === 'steal' || id === 'freeze' || id === 'slip' || id === 'magnet') this.stats.prank[slot]++;
     if (t >= 0 && (id === 'swap' || id === 'steal' || id === 'freeze')) this.stats.target[t]++;
     var tn = t >= 0 ? this.names[t] : '', text = name + ' ใช้' + it.name;
@@ -247,7 +258,7 @@
       this.pos[t] = newp; this.stats.target[t]++; this.stats.hooked[t]++;
       if (tlh === 'coin') this._addCoins(t, G.COIN_GAIN * (this.rev === 'fest' ? 2 : 1));
       else if (tlh === 'minus') this._addCoins(t, -G.COIN_LOSS * (this.rev === 'tax' ? 2 : 1));
-      else if (tlh === 'mystery') this._addCoins(t, this.rng() < 0.5 ? 6 : -5);
+      else if (tlh === 'mystery') this._addCoins(t, this.rng() < 0.5 ? 10 : -8);
       text += ' เกี่ยว ' + tn + ' มาช่องเดียวกัน' + (tlh === 'coin' ? ' (ช่องเหรียญ)' : tlh === 'minus' ? ' (ช่องหักเหรียญ)' : tlh === 'mystery' ? ' (ช่องปริศนา)' : '');
       this.last = { seq: this.last.seq + 1, slot: t, v: 0, from: oldp, to: newp, back: false, via: -1, mod: '', dice: [1], dir: 0, path: [oldp], lifts: [], pre: true, p2: { nodes: [oldp, newp], lifts: [], mode: 'fly' }, steps: 0, cd: this.coins.map(function (c, i) { return c - c0h[i]; }), tile: (tlh === 'coin' || tlh === 'minus') ? tlh : null, evt: null, gift: null, hook: true };
     }
@@ -256,8 +267,8 @@
       this._giveItem(slot, got); text += ' ล้วง ' + ITEMS[got].name + ' จาก ' + tn; this.useFx.got = got;
     }
     else if (id === 'ringturn') {
-      var rr = Board.ringOf(this.pos[rtSlot]), ksr = [0, 0, 0, 0, 0, 0]; ksr[rr] = rdir * 2; this._applyRot(ksr);
-      text += ' หมุนวงของ ' + this.names[rtSlot] + (rdir > 0 ? ' ไปทางขวา' : ' ไปทางซ้าย') + ' 2 ช่อง';
+      this._applyRot(this._randRotKs()); this.stats.prank[slot]++;
+      text += ' หมุนเค้กทั้งกระดาน!';
       this.phase = 'busy'; this.next = 'again'; this.timer = 5.6;
     }
     else if (id === 'swap') { var tp = this.pos[t]; this.pos[t] = this.pos[slot]; this.pos[slot] = tp; text += ' สลับที่กับ ' + tn; this.last = { seq: this.last.seq + 1, slot: -1, v: 0, from: 0, to: 0, back: false, via: -1, teleport: true, path: [], lifts: [] }; }
@@ -339,7 +350,8 @@
     var p = this.pend, cur = this.pos[p.slot], t = Board.tier(Math.min(cur, G.TOP - 1)), goals;
     goals = Object.keys(this.stairs).map(Number).filter(function (q) { return Board.tier(q) === t; });
     var d = Board.distTo(goals), best = p.opts[0], self = this;
-    function sc(n) { var l = self.layout[n]; return d[n] + (l === 'minus' ? 2.5 : l === 'coin' ? -1.2 : 0); }
+    var rem = p.left - 1;   // ก้าวที่เหลือหลังก้าวนี้: พยายามให้ไปหยุดพอดีที่ลิฟต์ (ไม่เดินเลยลิฟต์)
+    function sc(n) { var l = self.layout[n]; return (d[n] >= rem ? d[n] : (rem - d[n]) * 1.5) + (l === 'minus' ? 2.5 : l === 'fire' ? 4 : l === 'coin' ? -1.2 : 0); }
     p.opts.forEach(function (n) { if (sc(n) < sc(best)) best = n; });
     return best;
   };
@@ -389,17 +401,16 @@
       }
       if (this.layout[to] === 'shop' && ev.via < 0) this.next = 'shop';
       else if (this.layout[to] === 'doom' && ev.via < 0 && this.pos[slot] === to && !p.doomed) { p.doomed = true; this.doomAt = to; this.next = 'doom'; this.doomBy = slot; this.stats.doom[slot]++; }   // เดินผ่านก็โดน (ครั้งเดียวต่อเทิร์น)
-      else if (this.layout[to] === 'witch' && ev.via < 0 && this.pos[slot] === to && this.coins[slot] >= G.WITCH_COST) this.next = 'witch';
-      else if (this.layout[to] === 'duel' && ev.via < 0 && this.pos[slot] === to && this._duelCands(slot).length) this.next = 'duel';
-      else if (!queued && this.pos[slot] === to && this.stairs[to] && Board.liftDest(to) >= 0 && this._canLift(slot, to)) this.next = 'liftask';
+      else if (this.layout[to] === 'witch' && ev.via < 0 && this.pos[slot] === to) this.next = 'witch';
+      else if (this.layout[to] === 'duel' && ev.via < 0 && this.pos[slot] === to && this._others(slot).length) this.next = 'duel';
+      else if (!queued && this.pos[slot] === to && this.stairs[to] && Board.liftDest(to) >= 0) this.next = 'liftask';
     }
     if (p.left <= 0 && this.pend) { var fp = this.pos[slot], me = this; if (fp > 0 && this.order.some(function (o) { return o !== slot && me.pos[o] === fp; })) this.stats.meet[slot]++; }
     this.last = ev; if (text) this._say(text);
     ev.cd = this.coins.map(function (c, i) { return c - c0[i]; }); ev.tile = this.layout[to]; ev.evt = this._evt; ev.gift = this._gift; ev.steps = rpath ? rpath.length - 1 : 1;
-    var tl = this.layout[to]; if ((tl === 'fire' && p.left > 0) || (tl === 'doom' && this.next !== 'doom')) tl = 'plain';
+    var tl = this.layout[to]; if ((tl === 'doom' && this.next !== 'doom')) tl = 'plain';
     var effect = (tl === 'coin' || tl === 'minus' || tl === 'mystery' || tl === 'shop' || tl === 'fire' || tl === 'doom') || ev.via >= 0;
     if ((ev.evt === 'slide' || ev.evt === 'wind') && ev.p2) extra = 1.5 + (ev.p2.nodes.length - 1) * 0.4 + 1.5 - G.RESULT_TIME;
-    else if (ev.evt === 'swaprand' && ev.p2) extra = 2.4 - G.RESULT_TIME + 1.0;
     if (!effect) ev.tile = null;
     if (ev.via >= 0 || ev.p2) p.queue = [];
     queued = p.queue && p.queue.length > 0;
@@ -407,12 +418,12 @@
     this.onChange();
     return true;
   };
-  Game.prototype._canLift = function (slot, node) { var lc = G.LIFT_COSTS[Board.tier(node)]; return this.coins[slot] >= lc + (Board.liftDest(node) === G.TOP ? this.price : 0); };   // ลิฟต์ขึ้นเชอร์รี่: ต้องมีเหรียญพอจ่ายค่าลิฟต์ + ซื้อเชอร์รี่
+  Game.prototype._canLift = function (slot, node) { var lc = this.liftCosts[Board.tier(node)]; return this.coins[slot] >= lc + (Board.liftDest(node) === G.TOP ? this.price : 0); };   // ลิฟต์ขึ้นเชอร์รี่: ต้องมีเหรียญพอจ่ายค่าลิฟต์ + ซื้อเชอร์รี่
   Game.prototype.liftChoice = function (slot, yes) {
     var p = this.pend; if (this.phase !== 'liftask' || !p || p.slot !== slot) return false;
     var from = this.pos[slot], dest = Board.liftDest(from);
     if (!yes || dest < 0 || !this._canLift(slot, from)) { if (!yes) this.stats.dither[slot]++; this._resume(); return true; }
-    var lc = G.LIFT_COSTS[Board.tier(from)];
+    var lc = this.liftCosts[Board.tier(from)];
     var c0 = this.coins.slice(); this.coins[slot] -= lc; this.stats.lost[slot] += lc; this.pos[slot] = dest; p.visited.push(dest); this.stats.climb[slot]++; if (!this._firstLift) { this._firstLift = 1; this.stats.pioneer[slot] = 1; } if (dest === G.TOP) this.stats.summit[slot]++;
     var ev = { seq: this.last.seq + 1, slot: slot, v: p.v, from: from, to: dest, back: false, via: -1, mod: p.mod, dice: p.dice, dir: 0, path: [from, dest], lifts: [0], pre: true, p2: null, step: true, lift: true, left: p.left, steps: 2.2, tile: null, evt: null, gift: null };
     ev.cd = this.coins.map(function (c, i) { return c - c0[i]; });
@@ -425,9 +436,9 @@
     var t = this.layout[to];
     if (t === 'coin') { var cg = G.COIN_GAIN * (this.rev === 'fest' ? 2 : 1); this._addCoins(slot, cg); return ' ช่องเหรียญ +' + cg; }
     if (t === 'minus') { this.stats.trap[slot]++; var l = Math.min(G.COIN_LOSS * (this.rev === 'tax' ? 2 : 1), this.coins[slot]); this.coins[slot] -= l; this.stats.lost[slot] += l; return ' ช่องโดนหัก -' + l; }
-    if (t === 'fire') {   // ช่องไฟอุกกาบาต: เสียเหรียญเยอะ เฉพาะตอน "หยุด" บนช่องนี้ (เดินผ่านไม่เสีย)
-      if (this.pend && this.pend.left > 0) return '';
-      this.stats.trap[slot]++; this.stats.fire[slot]++; var lf = Math.min(G.FIRE_LOSS * (this.rev === 'tax' ? 2 : 1), this.coins[slot]); this.coins[slot] -= lf; this.stats.lost[slot] += lf; return ' หยุดบนช่องไฟอุกกาบาต! -' + lf;
+    if (t === 'fire') {   // ช่องไฟอุกกาบาต: หยุดบนช่อง เสีย FIRE_LOSS / เดินผ่านก็เสีย FIRE_PASS (ครึ่งหนึ่ง)
+      var passing = this.pend && this.pend.left > 0;
+      this.stats.trap[slot]++; this.stats.fire[slot]++; var lf = Math.min((passing ? G.FIRE_PASS : G.FIRE_LOSS) * (this.rev === 'tax' ? 2 : 1), this.coins[slot]); this.coins[slot] -= lf; this.stats.lost[slot] += lf; return (passing ? ' เดินผ่านช่องไฟอุกกาบาต! -' : ' หยุดบนช่องไฟอุกกาบาต! -') + lf;
     }
     if (t === 'doom') return this.pend && this.pend.doomed ? '' : ' ลงช่องหายนะ!';
     if (t === 'shop') return ' ถึงร้านค้า!';
@@ -442,26 +453,25 @@
     var e = this._pick(pool), self = this; this._evt = e.id;
     var ee = e, r = ' ช่องปริศนา: ' + ee.name + ' — ' + e.desc;
     var others = this._others(slot);
-    if (e.id === 'coins') this._addCoins(slot, 6);
-    else if (e.id === 'spill') this._addCoins(slot, -5);
+    if (e.id === 'coins') this._addCoins(slot, 10);
+    else if (e.id === 'spill') this._addCoins(slot, -8);
     else if (e.id === 'wind') { var ww = Board.ringWalk(this.pos[slot], 3, dir || 1, {}, true); this.pos[slot] = ww.end; ev.via = ev.to; ev.p2 = { nodes: ww.path, lifts: ww.lifts, mode: 'slow' }; }
     else if (e.id === 'slide') { var sw = Board.ringWalk(this.pos[slot], 3, -(dir || 1), {}, true); this.pos[slot] = sw.end; this.stats.back[slot] += 3; ev.via = ev.to; ev.p2 = { nodes: sw.path, lifts: sw.lifts, mode: 'slow' }; }
     else if (e.id === 'treat') this.order.forEach(function (o) { self._addCoins(o, 2); });
     else if (e.id === 'tax') this.order.forEach(function (o) { self._addCoins(o, -2); });
     else if (e.id === 'gift') { var id = this._pick(ITEM_IDS); r += this._giveItem(slot, id) ? ' → ' + ITEMS[id].name : ' → ช่องเต็ม ไม่ได้อะไร'; this._gift = id; }
-    else if (e.id === 'thief') { if (others.length) { var o = this._pick(others); this.stats.target[o]++; r += ' (จาก ' + this.names[o] + ' ' + this._take(o, slot, 4) + ')'; } }
-    else if (e.id === 'swaprand') {
-      if (others.length) { var o2 = this._pick(others), tp = this.pos[o2]; this.pos[o2] = this.pos[slot]; this.pos[slot] = tp; r += ' (กับ ' + this.names[o2] + ')'; ev.via = ev.to; ev.p2 = { nodes: [ev.to, tp], lifts: [], mode: 'fly' }; }
-    }
+    else if (e.id === 'thief') { if (others.length) { var o = this._pick(others); this.stats.target[o]++; r += ' (จาก ' + this.names[o] + ' ' + this._take(o, slot, 6) + ')'; } }
     return r;
   };
 
   // ผลหายนะที่ค้างอยู่ (ช่องไฟ/ราคาแพงขึ้น) หมดอายุหลังผ่านไป DOOM_TURNS ตา (1 ตา = ทุกคนเล่นครบหนึ่งรอบก่อนมินิเกม)
   Game.prototype._expireDoom = function () {
-    var self = this, n; this.cycle++;
-    Object.keys(this.fire).forEach(function (k) { if (self.cycle - self.fireBorn[k] >= G.DOOM_TURNS) { delete self.fire[k]; delete self.fireBorn[k]; var ix = self.fireList.indexOf(+k); if (ix >= 0) self.fireList.splice(ix, 1); if (self.layout[+k] === 'fire') self.layout[+k] = 'plain'; } });
+    var self = this, n; this.cycle++; var endK = [], fireN0 = Object.keys(this.fire).length, fireEnd = [], p0 = this.price;
+    Object.keys(this.fire).forEach(function (k) { if (self.cycle - self.fireBorn[k] >= G.DOOM_TURNS) { fireEnd.push(+k); delete self.fire[k]; delete self.fireBorn[k]; var ix = self.fireList.indexOf(+k); if (ix >= 0) self.fireList.splice(ix, 1); if (self.layout[+k] === 'fire') self.layout[+k] = 'plain'; } });
     var before = this.inflList.length; this.inflList = this.inflList.filter(function (c) { return self.cycle - c < G.DOOM_TURNS; });
     if (this.inflList.length !== before) { this.infl = this.inflList.length; this.price = this._calcPrice(); }
+    if (fireN0 && !Object.keys(this.fire).length) endK.push('meteor'); if (before && !this.inflList.length) endK.push('inflate');
+    if (endK.length) this._endKinds = { kinds: endK, fires: fireEnd, prices: endK.indexOf('inflate') >= 0 ? [p0, this.price] : null };   // เล่นคัตซีนจบหายนะหลังมินิเกมจบ (ดู _rotateBoard)
     if (this.doomSpent !== undefined && this.cycle - this.doomSpent >= G.DOOM_RESPAWN) {   // ประตูหายนะโผล่ใหม่ (ชั้น 1 หรือ 2 สุ่ม)
       for (var tq = 0, order = this._shuffle([0, 1]); tq < order.length; tq++) {
         var t = order[tq], b = Board.BASE[t], no = Board.NO[t], cols = [], k, okp = function (nd) { var l = self.layout[nd]; return !self.stairs[nd] && (l === 'plain' || l === 'coin' || l === 'minus') && nd !== 0 && nd !== Board.BASE[1] && nd !== Board.BASE[2]; };
@@ -473,7 +483,7 @@
   };
   /* ---------- ช่องหายนะ: สุ่ม 1 ใน 4 เหตุการณ์ที่กระทบทั้งกระดานและอยู่ถาวรทั้งเกม ---------- */
   Game.prototype._doom = function (by) {
-    var self = this, kind = this._pick(['meteor', 'shuffle', 'inflate', 'reset']), moves = {}, meteors = [], text = '';
+    var self = this, kind = this._pick(['meteor', 'shuffle', 'inflate', 'reset', 'rotate']), moves = {}, meteors = [], text = '';
     var movers = this.order.filter(function (o) { return self.pos[o] < G.TOP; });
     var ev = { seq: this.last.seq + 1, slot: -1, v: 0, from: 0, to: 0, back: false, via: -1, teleport: true, path: [], lifts: [], steps: 0, doom: kind, by: by, cd: this.coins.map(function () { return 0; }) };
     if (kind === 'meteor') {
@@ -485,7 +495,7 @@
       }
       meteors.forEach(function (n) { self.layout[n] = 'fire'; self.fire[n] = 1; self.fireBorn[n] = self.cycle; self.fireList.push(n); });
       while (this.fireList.length > G.FIRE_MAX) { var old = this.fireList.shift(); delete this.fire[old]; delete this.fireBorn[old]; if (this.layout[old] === 'fire') this.layout[old] = 'plain'; }
-      ev.meteors = meteors; text = 'อุกกาบาตถล่มเค้ก! ช่องไฟเกิดขึ้น ' + meteors.length + ' ช่อง อยู่ ' + G.DOOM_TURNS + ' ตา (หยุดบนช่องไฟเสีย ' + G.FIRE_LOSS + ' เหรียญ)';
+      ev.meteors = meteors; text = 'อุกกาบาตถล่มเค้ก! ช่องไฟเกิดขึ้น ' + meteors.length + ' ช่อง อยู่ ' + G.DOOM_TURNS + ' ตา (หยุดเสีย ' + G.FIRE_LOSS + ' เดินผ่านเสีย ' + G.FIRE_PASS + ' เหรียญ)';
     } else if (kind === 'shuffle') {
       var from = movers.map(function (o) { return self.pos[o]; }), to = from.slice(), tries = 0;
       do { to = this._shuffle(from.slice()); tries++; } while (tries < 30 && to.every(function (v, i) { return v === from[i]; }));
@@ -494,6 +504,9 @@
       }
       movers.forEach(function (o, i) { moves[o] = [from[i], to[i]]; self.pos[o] = to[i]; });
       text = 'เค้กสลับตำแหน่งทุกคนแบบสุ่ม!';
+    } else if (kind === 'rotate') {
+      this._rotDoom = this._randRotKs(); ev.rot = this._rotDoom.slice();
+      text = 'เค้กหมุน! ทุกวงหมุนไม่เท่ากัน คนกับช่องพิเศษและลิฟต์หมุนตามไปด้วย';
     } else if (kind === 'inflate') {
       var pr0 = this.price; if (this.inflList.length < G.INFL_MAX) this.inflList.push(this.cycle); this.infl = this.inflList.length; this.price = this._calcPrice(); ev.prices = [pr0, this.price];
       text = 'ราคาสูงขึ้น! เชอร์รี่ ' + this.price + ' เหรียญ และของในร้านแพงขึ้น +' + Math.round(G.INFL_STEP * this.infl * 100) + '% อยู่ ' + G.DOOM_TURNS + ' ตา';
@@ -504,6 +517,7 @@
     // ประตูหายนะที่ถูกใช้แล้วจะหายไป แล้วโผล่ใหม่ในชั้นเดิมหลังผ่านไปหลายรอบมินิเกม
     if (this.doomAt !== undefined) { var dt = Board.tier(this.doomAt), nn; for (nn = Board.BASE[dt]; nn < Board.BASE[dt] + Board.NO[dt] + Board.NI[dt]; nn++) if (this.layout[nn] === 'doom') this.layout[nn] = 'plain'; this.doomSpent = this.cycle; this.doomAt = undefined; }
     ev.moves = moves; ev.at = by >= 0 ? this.pos[by] : -1;
+    if (kind === 'rotate') { this._applyRot(this._rotDoom); ev.at = by >= 0 ? this.pos[by] : -1; }
     this.last = ev; this.phase = 'busy'; this.timer = G.DOOM_D[kind]; this._say(text); this.onChange();
   };
 
@@ -687,9 +701,10 @@
 
   Game.prototype._afterBusy = function () {
     if (this.next === 'cherryask') { this.next = 'turn'; this.phase = 'cherry'; this.timer = tm('CHERRY_TIME'); this._say(this.names[this.cherrySlot] + ' เลือกว่าจะซื้อเชอร์รี่หรือไม่'); this.onChange(); return; }
+    if (this.next === 'startturn') { this.next = 'turn'; this.turn = 0; return this._startTurn(); }
     if (this.next === 'round') return this._newRound();
     if (this.next === 'rotate') { this.next = 'turn'; return this._cherryPhase(); }
-    if (this.next === 'doom') { this.next = 'walkcont'; var dr = this._doom(this.doomBy); if (this.pend && (this.last.doom === 'shuffle' || this.last.doom === 'reset')) { this.pend.left = 0; this.pend.queue = []; } return dr; }
+    if (this.next === 'doom') { this.next = 'walkcont'; var dr = this._doom(this.doomBy); if (this.pend && (this.last.doom === 'shuffle' || this.last.doom === 'reset' || this.last.doom === 'rotate')) { this.pend.left = 0; this.pend.queue = []; } return dr; }
     if (this.next === 'shop') { this.next = 'turn'; return this._openShop(); }
     if (this.next === 'liftask') { this.next = 'turn'; this.phase = 'liftask'; this.timer = tm('CHERRY_TIME'); this.onChange(); return; }
     if (this.next === 'walkcont') { this.next = 'turn'; return this._resume(); }
@@ -697,8 +712,7 @@
     if (this.next === 'witch') { this.next = 'turn'; this.witchSlot = this.pend.slot; this.phase = 'witch'; this.timer = tm('CHERRY_TIME'); this._say(this.names[this.witchSlot] + ' ได้ข้อเสนอจากแม่มดขนม'); this.onChange(); return; }
     if (this.next === 'duel') {
       this.next = 'turn'; var ds = this.pend.slot, dc = this._duelCands(ds);
-      if (!dc.length) return this._resume();
-      this.duel = { slot: ds, opp: -1, cands: dc, stake: G.DUEL_STAKE, round: 0, picks: {}, res: null }; this.phase = 'duelask'; this.timer = tm('CHERRY_TIME');
+      this.duel = { slot: ds, opp: -1, cands: dc, all: this._others(ds), stake: G.DUEL_STAKE, round: 0, picks: {}, res: null }; this.phase = 'duelask'; this.timer = tm('CHERRY_TIME');
       this._say(this.names[ds] + ' ลงช่องท้าทาย เลือกคนที่จะท้าเป่ายิ้งฉุบ'); this.onChange(); return;
     }
     this.pend = null; this._advance();
@@ -816,18 +830,20 @@
   };
 
   // หมุนเค้กแบบรูบิก: แต่ละวงหมุนไม่เท่ากัน คนกับช่องพิเศษกับลิฟต์หมุนตามวงไปด้วย
-  Game.prototype._rotateBoard = function () {
-    var self = this, ks = [], nz = 0, r;
+  Game.prototype._randRotKs = function () {
+    var ks = [], nz = 0, r;
     for (r = 0; r < 6; r++) {
       var c = Board.ringSize(r), k = 0;
       { k = 1 + Math.floor(this.rng() * Math.max(1, Math.floor(c / 2) - 1)); if (this.rng() < 0.5) k = -k; }
       ks.push(k); if (k) nz++;
     }
     while (nz < 3) { r = Math.floor(this.rng() * 6); if (!ks[r]) { ks[r] = this.rng() < 0.5 ? 1 : -1; nz++; } }
-    this._applyRot(ks);
-    this.phase = 'rot'; this.timer = G.ROT_TIME;
-    this._say('เค้กหมุน! ทุกวงหมุนไม่เท่ากัน คนกับช่องพิเศษและลิฟต์หมุนตามไปด้วย');
-    this.onChange();
+    return ks;
+  };
+  // จบรอบมินิเกม: ไม่หมุนเค้กอัตโนมัติแล้ว (การหมุนย้ายไปเป็นหายนะ/ไอเทมรูบิก) ไปตาถัดไปเลย
+  Game.prototype._rotateBoard = function () {
+    if (this._endKinds) { var kk = this._endKinds; this._endKinds = null; this.doomEnd = { seq: (this.doomEnd ? this.doomEnd.seq : 0) + 1, kinds: kk.kinds, fires: kk.fires, prices: kk.prices }; this.phase = 'busy'; this.timer = G.DOOM_END_D; this.next = 'startturn'; this.onChange(); return; }   // หายนะหมดฤทธิ์: ขึ้นคัตซีนก่อนเริ่มตาใหม่
+    this.turn = 0; this._startTurn();
   };
   Game.prototype._applyRot = function (ks) {
     var self = this, r;
@@ -867,7 +883,7 @@
   };
 
   Game.prototype._newRound = function () {
-    if (this.cherries >= G.ROUNDS) return this._finish();
+    if (this.cherries >= this.rounds) return this._finish();
     var self = this;
     this.order = this._orderForRound(); this.turn = 0; this.buyer = -1;
     this.round++; this.layout = this._makeLayout(); this.traps = {}; this.pend = null; this.shop = null; this.rev = this.revDeck.pop(); this._roundStart();
@@ -887,7 +903,7 @@
       if (w.length === slots.length && slots.length > 1) w = [];   // เท่ากันหมด ไม่มีใครเด่น
       if (w.length) cands.push({ id: a.id, slots: w, val: best, vals: slots.map(function (sl) { return v[sl]; }), pts: Array.isArray(a.pts) ? a.pts[0] + Math.floor(self.rng() * (a.pts[1] - a.pts[0] + 1)) : a.pts });
     });
-    var awards = this._shuffle(cands).slice(0, G.AWARD_COUNT);   // สุ่มมา 5 รางวัล
+    var awards = this._shuffle(cands).slice(0, G.AWARD_COUNT);   // สุ่มมา AWARD_COUNT รางวัล
     awards.sort(function (a, b) { return a.pts - b.pts; });        // แต้มน้อยก่อน แต้มสูงประกาศท้ายๆ ให้ลุ้น
     awards.forEach(function (a) { a.slots.forEach(function (sl) { self.points[sl] += a.pts; }); });
     var list = slots.slice();
@@ -967,7 +983,7 @@
   Game.prototype.snapshot = function () {
     return {
       auc: this.auc && (this.phase === 'auc' || this.phase === 'aucroll' || this.auc.done) ? { players: this.auc.players.slice(), active: this.auc.active.slice(), rolls: this.auc.rolls, rounds: this.auc.rounds, first: this.auc.first, bid: this.auc.bid, leader: this.auc.leader, cur: this.auc.cur, inc: this.auc.inc, hist: this.auc.hist.slice(-6), t: G.AUC_TIME, price: this.price } : null,
-      cs: this.phase === 'cherry' ? this.cherrySlot : -1, round: this.round, rounds: G.ROUNDS, price: this.price, infl: this.infl, rev: this.rev, order: this.order.slice(), turn: this.turn,
+      cs: this.phase === 'cherry' ? this.cherrySlot : -1, round: this.round, rounds: this.rounds, lc: this.liftCosts, doomEnd: this.doomEnd || null, price: this.price, infl: this.infl, rev: this.rev, order: this.order.slice(), turn: this.turn,
       phase: this.phase, pos: this.pos.slice(), coins: this.coins.slice(), cn: this.cn.slice(), points: this.points.slice(),
       layout: this.layout.slice(), last: this.last, stairs: Object.keys(this.stairs).map(Number), pend: this.pend ? { slot: this.pend.slot, v: this.pend.v, left: this.pend.left, mod: this.pend.mod, dice: this.pend.dice, id: this.pend.id, opts: this.pend.opts, visited: this.pend.visited, rocket: !!this.pend.rocket, steps: this.pend.steps || 0 } : null, rotEv: this.rotEv,
       items: this.items.map(function (a) { return a.slice(); }), shop: this.shop ? { slot: this.shop.slot, stock: this.shop.stock.slice() } : null,
@@ -977,8 +993,8 @@
       useFx: this.useFx, mod: this.mod.slice(), skip: this.skip.slice(), ticket: this.ticket.slice(),
       traps: (function (t) { var r = []; for (var k in t) r.push([+k, t[k]]); return r; })(this.traps), msg: this.msg, msgSeq: this.msgSeq,
       buyer: this.buyer, winners: this.winners.slice(), final: this.phase === 'end' ? this.final : null, tl: Math.max(0, Math.round(this.timer * 10) / 10),
-      names: this.names, witch: this.phase === 'witch' ? { slot: this.witchSlot, cost: G.WITCH_COST, chance: G.WITCH_CHANCE, bomb: G.WITCH_BOMB } : null,
-      duel: this.duel ? { slot: this.duel.slot, opp: this.duel.opp, cands: this.duel.cands.slice(), stake: this.duel.stake, round: this.duel.round, picked: Object.keys(this.duel.picks).map(Number), wins: this.duel.wins || {}, res: this.duel.res } : null, lastDice: this.lastDice
+      names: this.names, la: (this.phase === 'liftask' && this.pend) ? this._canLift(this.pend.slot, this.pos[this.pend.slot]) : true, witch: this.phase === 'witch' ? { slot: this.witchSlot, cost: G.WITCH_COST, chance: G.WITCH_CHANCE, bomb: G.WITCH_BOMB } : null,
+      duel: this.duel ? { slot: this.duel.slot, opp: this.duel.opp, cands: this.duel.cands.slice(), all: (this.duel.all || []).slice(), stake: this.duel.stake, round: this.duel.round, picked: Object.keys(this.duel.picks).map(Number), wins: this.duel.wins || {}, res: this.duel.res } : null, lastDice: this.lastDice
     };
   };
 

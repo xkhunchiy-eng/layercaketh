@@ -72,6 +72,9 @@ var Icons = (function () {
     } else if (kind === 'shuffle') {
       R(3, 5, 14, 7, '#ffd43b'); R(12, 3, 14, 9, '#ffd43b'); R(15, 4, 16, 8, '#ffd43b'); R(17, 5, 17, 7, '#ffd43b');
       R(5, 12, 16, 14, '#4dabf7'); R(5, 10, 7, 16, '#4dabf7'); R(3, 11, 4, 15, '#4dabf7'); R(2, 12, 2, 14, '#4dabf7');
+    } else if (kind === 'rotate') {   // รูบิก 3x3 หมุนเอียง
+      var rc = ['#e03131', '#ffd43b', '#2f9e44', '#4dabf7', '#ffffff', '#ff922b'], ri, rj; R(1, 1, 18, 18, '#2b2b3a');
+      for (ri = 0; ri < 3; ri++) for (rj = 0; rj < 3; rj++) R(2 + ri * 5.5 | 0, 2 + rj * 5.5 | 0, 6 + ri * 5.5 | 0, 6 + rj * 5.5 | 0, rc[(ri * 2 + rj * 3 + 1) % 6]);
     } else if (kind === 'inflate') {
       R(8, 2, 10, 14, '#e03131'); R(5, 5, 13, 7, '#e03131'); R(3, 7, 15, 9, '#e03131'); R(7, 1, 11, 2, '#e03131'); R(6, 3, 12, 4, '#e03131');
       C(14, 15, 3, '#ffd24a'); R(14, 13, 14, 17, '#b3841f'); R(12, 15, 16, 15, '#b3841f');
@@ -95,7 +98,7 @@ var Icons = (function () {
     return (pxc[key] = c.toDataURL());
   }
   function px(kind, scale) {
-    scale = scale || 3; if (/^(rock|paper|scissors|bomb|cherry|meteor|shuffle|inflate|reset)$/.test(kind)) return spx(kind, scale); var key = kind + scale; if (pxc[key]) return pxc[key];
+    scale = scale || 3; if (/^(rock|paper|scissors|bomb|cherry|meteor|shuffle|inflate|reset|rotate)$/.test(kind)) return spx(kind, scale); var key = kind + scale; if (pxc[key]) return pxc[key];
     var n = kind === 'gear' ? 17 : 11, c = document.createElement('canvas'); c.width = c.height = n * scale; var g = c.getContext('2d'), m = (n - 1) / 2;
     function on(x, y) {
       var dx = x - m, dy = y - m, d = Math.sqrt(dx * dx + dy * dy);

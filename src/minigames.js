@@ -486,7 +486,7 @@
       }
     };
     o.done = function () { return false; };
-    o.view = function (t) { sync(t); return { score: o.score, cs: o.cards.map(function (c, k) { return [c.s, c.m ? 2 : (o.fl.indexOf(k) >= 0 ? 1 : 0)]; }), id: o.score * 10 + o.fl.length, msg: '', msz: 26, my: 52, sym: SYM.map(function (z) { return z[0]; }), scl: SYM.map(function (z) { return z[1]; }) }; };
+    o.view = function (t) { sync(t); return { score: o.score, cs: o.cards.map(function (c, k) { var st = c.m ? 2 : (o.fl.indexOf(k) >= 0 ? 1 : 0); return [st ? c.s : 0, st]; }), id: o.score * 10 + o.fl.length, msg: '', msz: 26, my: 52, sym: SYM.map(function (z) { return z[0]; }), scl: SYM.map(function (z) { return z[1]; }) }; };
     o.draw = function (g, t) {
       sync(t); bg(g, '#2b1a45', '#12081f');
       o.cards.forEach(function (c, k) { var q = rect(k), up = c.m || o.fl.indexOf(k) >= 0; g.fillStyle = up ? SYM[c.s][1] : '#6c4a99'; g.fillRect(q.x, q.y, q.w, q.h); g.strokeStyle = '#fff'; g.strokeRect(q.x, q.y, q.w, q.h); if (up) text(g, SYM[c.s][0], q.x + q.w / 2, q.y + q.h / 2, 30, '#1b1226'); else text(g, '?', q.x + q.w / 2, q.y + q.h / 2, 24, '#c9b6e0'); });

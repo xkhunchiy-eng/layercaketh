@@ -36,6 +36,17 @@ var last=0;function fr(t){requestAnimationFrame(fr);var m=document.getElementByI
 requestAnimationFrame(fr);
 })();</script>
 <div id="doomb" style="display:none"><div class="db-card"><div id="db-ic"></div><h3 id="db-t"></h3><p id="db-d"></p></div></div>
+<div id="roomdlg" style="display:none"><div class="rdbox">
+  <h2>ตั้งค่าห้อง</h2>
+<div class="roomopt">
+          <div class="ropt"><span>ผู้เล่น</span><button class="stp" data-k="max" data-d="-1">−</button><b id="opt-max">4</b><button class="stp" data-k="max" data-d="1">+</button></div>
+          <div class="ropt"><span>รอบ</span><button class="stp" data-k="rounds" data-d="-1">−</button><b id="opt-rounds">2</b><button class="stp" data-k="rounds" data-d="1">+</button></div>
+  <div class="rsl"><div class="rsl-h"><span>ราคาเชอร์รี่</span><b id="opt-cherry">90</b></div><input type="range" id="sl-cherry" min="-2" max="2" step="1" value="0"><div class="rsl-t" id="tk-cherry"></div></div>
+  <div class="rsl"><div class="rsl-h"><span>ราคาลิฟท์</span><b id="opt-lift">15·25·30</b></div><input type="range" id="sl-lift" min="-2" max="2" step="1" value="0"><div class="rsl-t" id="tk-lift"></div></div>
+</div>
+  <button id="rd-go" class="roomtop">เริ่ม</button>
+  <button id="rd-cancel" class="rdcancel">ยกเลิก</button>
+</div></div>
 <div id="settings" style="display:none"><div class="stbox">
   <h2>ตั้งค่า</h2>
   <div id="st-name" class="st-name">
@@ -46,6 +57,9 @@ requestAnimationFrame(fr);
   <div class="st-sec">เสียง</div>
   <div class="st-row"><span>เพลง</span><input type="range" id="st-vm" min="0" max="100"><b id="st-vm-n"></b></div>
   <div class="st-row"><span>เสียงเอฟเฟกต์</span><input type="range" id="st-vs" min="0" max="100"><b id="st-vs-n"></b></div>
+  <div class="st-row"><span>ทดสอบเพลง</span><button class="st-tg on" id="st-mtest">กดเพื่อเปิดเพลง</button></div>
+  <div class="st-row"><span>ใช้เพลงสังเคราะห์แทนไฟล์</span><button class="st-tg" id="st-msyn"></button></div>
+  <div id="st-mdiag" style="font-size:11px;opacity:.8;padding:2px 6px;word-break:break-all"></div>
   <div class="st-row"><span>เปิดเสียง</span><button class="st-tg" id="st-mute"></button></div>
   <div class="st-sec">กราฟิก <small>(ถ้าเครื่องช้า ลองปิด)</small></div>
   <div class="st-row"><span>หิมะตก</span><button class="st-tg" id="st-snow"></button></div>
@@ -109,7 +123,7 @@ requestAnimationFrame(fr);
   <canvas id="lobbycv"></canvas>
   <div id="lobbylabels"></div>
   <div class="lb-top">
-    <div class="lb-code"><span>รหัสห้อง</span><b id="lobby-code">----</b><button id="btn-copy" class="ghost">คัดลอก</button></div>
+    <div class="lb-code"><span>รหัสห้อง</span><b id="lobby-code">----</b><button id="btn-copy" class="ghost">คัดลอก</button><i id="lobby-opt"></i></div>
     <button id="btn-leave" class="ghost">ออกจากห้อง</button>
   </div>
   <div id="plist" class="lb-players"></div>

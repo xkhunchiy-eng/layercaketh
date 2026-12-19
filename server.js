@@ -73,12 +73,13 @@ function closeRoom(code, why) {
   const r = rooms.get(code); if (!r) return; rooms.delete(code);
   r.conns.forEach(ws => { ws.send(JSON.stringify({ t: 'closed', why })); ws.close(); });
 }
-function createRoom(ws, id, name, skin) {
+function createRoom(ws, id, name, skin, opt) {
+  opt = opt || {};
   if (rooms.size >= MAX_ROOMS) { ws.send(JSON.stringify({ t: 'rejected', reason: 'busy' })); return null; }
   const code = makeRoomCode(); if (!code) { ws.send(JSON.stringify({ t: 'rejected', reason: 'busy' })); return null; }
   const rec = { conns: new Map(), hostId: id, code, last: Date.now(), room: null, acc: 0 };
   rec.room = new Core.HostRoom({
-    code, sendAll: true, Game: GameMod.Game,
+    code, sendAll: true, Game: GameMod.Game, maxPlayers: opt.max | 0, rounds: opt.rounds | 0, pk: opt.pk | 0, pl: opt.pl | 0,
     send: (to, m) => { const w = rec.conns.get(to); if (w) w.send(JSON.stringify(m)); }
   });
   rec.conns.set(id, ws); rooms.set(code, rec);
@@ -94,7 +95,7 @@ function onMessage(ws, st, text) {
   if (!m || typeof m !== 'object') return;
   const id = st.id;
   if (!st.rec) {
-    if (m.t === 'create') st.rec = createRoom(ws, id, m.name, m.skin);
+    if (m.t === 'create') st.rec = createRoom(ws, id, m.name, m.skin, { max: m.max, rounds: m.rounds, pk: m.pk, pl: m.pl });
     else if (m.t === 'join') {
       const code = Core.normalizeCode(m.code), rec = rooms.get(code);
       if (!rec) { ws.send(JSON.stringify({ t: 'rejected', reason: 'noroom' })); return; }

@@ -45,6 +45,16 @@
     if (b && !b.disabled) CakeAudio.sfx(document.body.classList.contains('ingame') ? 'click' : 'bell');   // เมนู/ห้องรอ = กระดิ่งคริสต์มาส
   }, true);
 
+  // เบราว์เซอร์ไม่ให้เล่นเสียงจนกว่าจะมีการกด: ปลดล็อกด้วยแป้นพิมพ์/ทัช ด้วย และขึ้นป้ายเตือนจนกว่าเสียงจะเริ่ม
+  ['keydown', 'touchstart', 'mousedown'].forEach(function (ev) { document.addEventListener(ev, function () { if (window.CakeAudio) CakeAudio.resume(); }, true); });
+  (function () {
+    var tip = document.createElement('div'); tip.id = 'sound-tip'; tip.textContent = 'คลิกที่ไหนก็ได้เพื่อเปิดเสียง'; document.body.appendChild(tip);
+    var iv = setInterval(function () {
+      var c = null; try { c = window.CakeAudio && CakeAudio.ctx && (typeof CakeAudio.ctx === 'function' ? CakeAudio.ctx() : CakeAudio.ctx); } catch (e) {}
+      if (c && c.state === 'running') { tip.remove(); clearInterval(iv); }
+    }, 400);
+  })();
+
   /* ---------- ห้องทดสอบไอเทม: ดูโมเดล/แอนิเมชัน/ทอยเต๋า/ร้านค้า ได้ทีละชิ้น ---------- */
   var IT_IDS = ['double', 'giant', 'slow', 'lock', 'gamble', 'triple', 'rocket', 'swap', 'steal', 'slip', 'freeze', 'magnet', 'ticket', 'hook', 'pick', 'ringturn', 'd4', 'd8', 'd12', 'd20'];
   function itSelect(id) {
@@ -122,6 +132,7 @@
   function renderLobby(info) {
     S.lobby = info; syncCols();
     $('lobby-code').textContent = S.mode === 'solo' ? 'ออฟไลน์' : (info.code || '----');
+    var lo = $('lobby-opt'); if (lo) lo.textContent = (info.max ? info.max + ' คน · ' : '') + (info.rounds || 2) + ' รอบ' + (info.pr ? ' · เชอร์รี่ ' + info.pr.cherry + ' · ลิฟท์ ' + info.pr.lifts.join('/') : '');
     var ul = $('plist'); ul.textContent = '';
     for (var sl = 0; sl < C.CFG.MAX_PLAYERS; sl++) {
       var pl = null; info.players.forEach(function (q) { if (q.slot === sl) pl = q; });
@@ -196,7 +207,7 @@
   function toMenu(msg) { cleanup(); show('menu'); setMsg('menu-msg', msg); }
 
   function newRoom(code, send) {
-    S.room = new C.HostRoom({ code: code, send: send, onLobby: renderLobby, onGame: onGame });
+    S.room = new C.HostRoom({ code: code, send: send, onLobby: renderLobby, onGame: onGame, rounds: S.optRounds || 2 });
     S.room.addPlayer('host', myName(), true, S.skin || 0);
     S.slot = S.room.players.get('host').slot;
     S.room.pushLobby();
@@ -215,7 +226,7 @@
     setMsg('menu-msg', owner ? 'กำลังสร้างห้อง... (ต่อเซิร์ฟเวอร์เกม)' : 'กำลังเข้าห้อง...');
     var closedMsg = '';
     S.net = CakeNet.connect({
-      onOpen: function (api) { S.net = api; api.send(owner ? { t: 'create', name: name, skin: S.skin || 0 } : { t: 'join', code: code, name: name, skin: S.skin || 0 }); },
+      onOpen: function (api) { S.net = api; api.send(owner ? { t: 'create', name: name, skin: S.skin || 0, max: S.optMax || 4, rounds: S.optRounds || 2, pk: S.optPk | 0, pl: S.optPl | 0 } : { t: 'join', code: code, name: name, skin: S.skin || 0 }); },
       onMessage: function (m) {
         if (!m || typeof m !== 'object') return;
         if (m.t === 'srv') { S.srvSeen = 1; if (window.SRV_HASH && m.h !== window.SRV_HASH) srvWarn(m.h); return; }
@@ -294,7 +305,7 @@
     if (!S.gameInit) {
       S.gameInit = true; S.seenSeq = st.last.seq; S.idx = {}; S.tk = {}; S.tkw = {}; S.rot = null; S.pendSeen = 0; S.override = {}; S.cut = null; S.hold = {}; S.iceHold = {}; S.invTg = null;
       for (var i = 0; i < 4; i++) S.idx[i] = st.pos[i];
-      S.rotSeen = st.rotEv ? st.rotEv.seq : 0; S.pendSeen = st.pend ? st.pend.id : 0;
+      S.rotSeen = st.rotEv ? st.rotEv.seq : 0; S.deSeen = st.doomEnd ? st.doomEnd.seq : 0; S.pendSeen = st.pend ? st.pend.id : 0;
     } else if (st.last.seq !== S.seenSeq) {
       S.seenSeq = st.last.seq;
       if (!st.last.teleport && !st.last.pre) { S.diceUntil = performance.now() + 700; S.diceT0 = performance.now(); S.diceVal = st.last.v; S.diceMod = st.last.mod || ''; S.diceArr = st.last.dice || null; S.diceSeed = (st.last.seq * 7919 + (st.last.v | 0) * 31) | 0; S.holdSlot = st.last.slot; S.holdUntil = performance.now() + C_DICE_MS; }
@@ -305,6 +316,7 @@
       S.pendSeen = st.pend.id; var pn0 = performance.now(), pd = st.pend;
       if (pd.rocket) { S.dz = 1.9; S.diceUntil = 0; S.diceT0 = pn0 - 5000; S.diceVal = 0; S.diceMod = ''; sfx('use'); } else { S.diceUntil = pn0 + 700; S.diceT0 = pn0; S.diceVal = pd.v; S.diceMod = pd.mod || ''; S.diceArr = pd.dice || null; S.diceSeed = (pd.id * 7919 + (pd.v | 0) * 31) | 0; sfx('dice'); }
     }
+    if (S.gameInit && st.doomEnd && st.doomEnd.seq !== S.deSeen) { S.deSeen = st.doomEnd.seq; startDoomEnd(st.doomEnd, st); }   // หายนะหมดฤทธิ์
     if (S.gameInit && st.rotEv && st.rotEv.seq !== S.rotSeen) {   // เค้กหมุนแบบรูบิก
       S.rotSeen = st.rotEv.seq; S.rot = { t0: performance.now(), k: st.rotEv.k.slice() }; S.camSnap = false; sfx('round');
       Object.keys(st.names).forEach(function (k2) { var tk = S.tk[k2]; if (tk) { tk.node = st.pos[k2]; tk.q = []; tk.cur = null; } });
@@ -1153,7 +1165,12 @@
       var n = document.createElement('span'); n.textContent = (i + 1) + '.';
       var f = document.createElement('div'); f.className = 'hr-face'; f.style.borderColor = C.SLOT_COLORS[sl];
       try { if (window.Cake3D && Cake3D.supported()) { var im = document.createElement('img'); im.src = Cake3D.portrait((st.skins || [])[sl] || 0, C.SLOT_COLORS[sl]); f.appendChild(im); } } catch (e) {}
-      r.appendChild(n); r.appendChild(f); box.appendChild(r);
+      var col = document.createElement('div'); col.className = 'hr-col'; col.appendChild(f);
+      var sb = document.createElement('div'); sb.className = 'hr-st';   // เหรียญ + เชอร์รี่ที่แต่ละคนมี (เล็กๆ ใต้รูป)
+      var ci = document.createElement('img'); ci.src = hudIcon('coin'); var cv = document.createElement('b'); cv.textContent = shownCoins(st, sl);
+      var ri = document.createElement('img'); ri.src = hudIcon('cherry'); var rv = document.createElement('b'); rv.textContent = (st.cn || [])[sl] || 0;
+      sb.appendChild(ci); sb.appendChild(cv); sb.appendChild(ri); sb.appendChild(rv); col.appendChild(sb);
+      r.appendChild(n); r.appendChild(col); box.appendChild(r);
     });
   }
   function renderGameHud() {
@@ -1250,9 +1267,11 @@
     var h = document.createElement('h2'); box.appendChild(h);
     if (!mine) { h.textContent = (st.names[st.pend.slot] || '') + (ph === 'liftask' ? ' กำลังเลือกว่าจะขึ้นลิฟต์ไหม…' : ' กำลังเดิน เหลืออีก ' + st.pend.left + ' ก้าว'); return; }
     if (ph === 'liftask') {
-      h.textContent = (CakeBoard.tier(st.pos[st.pend.slot]) >= 2 ? 'ขึ้นลิฟต์ไปยอดเค้ก เพื่อซื้อเชอร์รี่? ค่าโดยสาร ' : 'ขึ้นลิฟต์ขนมไปชั้นถัดไป? ค่าโดยสาร ') + CakeGame.G.LIFT_COSTS[CakeBoard.tier(st.pos[st.pend.slot])] + ' เหรียญ';
+      h.textContent = (CakeBoard.tier(st.pos[st.pend.slot]) >= 2 ? 'ขึ้นลิฟต์ไปยอดเค้ก เพื่อซื้อเชอร์รี่? ค่าโดยสาร ' : 'ขึ้นลิฟต์ขนมไปชั้นถัดไป? ค่าโดยสาร ') + ((st.lc || CakeGame.G.LIFT_COSTS)[CakeBoard.tier(st.pos[st.pend.slot])]) + ' เหรียญ';
       var row2 = document.createElement('div'); row2.className = 'row';
-      [[true, 'ขึ้นเลย!', 'startbtn2'], [false, 'ไม่ขึ้น', 'ghost']].forEach(function (o) { var b = document.createElement('button'); b.className = o[2]; b.textContent = o[1]; b.onclick = function () { send({ t: 'lift', yes: o[0] }); }; row2.appendChild(b); });
+      var cantL = st.la === false, tp = CakeBoard.tier(st.pos[st.pend.slot]) >= 2;
+      if (cantL) { var wn = document.createElement('div'); wn.className = 'liftwarn'; wn.style.cssText = 'color:#ff6b6b;font-weight:bold;margin:4px 0;text-shadow:0 0 3px #000'; wn.textContent = 'เหรียญไม่พอ! ต้องมี ' + ((st.lc || CakeGame.G.LIFT_COSTS)[CakeBoard.tier(st.pos[st.pend.slot])] + (tp ? (st.price || 0) : 0)) + ' เหรียญ (มีอยู่ ' + st.coins[st.pend.slot] + ')'; box.appendChild(wn); }
+      [[true, 'ขึ้นเลย!', 'startbtn2'], [false, cantL ? 'ข้าม' : 'ไม่ขึ้น', 'ghost']].forEach(function (o) { var b = document.createElement('button'); b.className = o[2]; b.textContent = o[1]; if (o[0] && cantL) { b.disabled = true; b.style.opacity = 0.4; b.style.cursor = 'not-allowed'; } b.onclick = function () { send({ t: 'lift', yes: o[0] }); }; row2.appendChild(b); });
       box.appendChild(row2); return;
     }
     if (st.pend.rocket) { h.textContent = 'พลุ! คลิกเลือกทิศที่จะพุ่ง ' + st.pend.steps + ' ช่อง'; return; }
@@ -1323,8 +1342,9 @@
       mine = d.slot === me;
       if (!mine) { card('sp-duel', '<h3>' + esc(st.names[d.slot] || '') + ' อยู่ในสังเวียน กำลังเลือกคู่ต่อสู้…</h3>'); return; }
       var c2 = card('sp-duel', '<div class="sp-ribbon sp-red">สังเวียนท้าดวล!</div><div class="sp-pot"><span>เงินเดิมพัน</span><b>' + (d.stake * 2) + ' '+PXCOIN+'</b><small>คนละ ' + d.stake + ' · เป่ายิ้งฉุบ ชนะ 2 ใน 3 ตา</small></div>');
-      var bl = d.cands.map(function (cd) { return { cls: 'sp-go', t: 'ท้า ' + esc(st.names[cd] || ''), f: function () { send({ t: 'duel', n: cd }); } }; });
-      bl.push({ cls: 'sp-no', t: 'ไม่ท้า', f: function () { send({ t: 'duel', n: -1 }); } }); BTNS(c2, bl); return;
+      var bl = (d.all && d.all.length ? d.all : d.cands).map(function (cd) { var ok = d.cands.indexOf(cd) >= 0; return { cls: 'sp-go', t: 'ท้า ' + esc(st.names[cd] || ''), off: !ok, f: function () { send({ t: 'duel', n: cd }); } }; });
+      if (!d.cands.length) { var nm = document.createElement('div'); nm.style.cssText = 'color:#ff6b6b;font-weight:bold;text-align:center;text-shadow:0 0 3px #000'; nm.textContent = st.coins[me] < 5 ? 'เหรียญไม่พอ! ต้องมีอย่างน้อย 5 เหรียญ' : 'ไม่มีใครมีเหรียญพอให้ท้า (ต้อง ≥ 5)'; c2.appendChild(nm); }
+      bl.push({ cls: 'sp-no', t: d.cands.length ? 'ไม่ท้า' : 'ข้าม', f: function () { send({ t: 'duel', n: -1 }); } }); BTNS(c2, bl); return;
     }
     var A = esc(st.names[d.slot] || ''), B = esc(st.names[d.opp] || '');
     var rk = ph === 'rpsres' && d.res ? d.slot + ':' + d.opp + ':' + d.round + ':' + d.res.a + '/' + d.res.b : '', stg = 4, rwn = d.res ? (d.res.rw !== undefined ? d.res.rw : d.res.win) : -1;
@@ -1472,7 +1492,6 @@
       if (!okP.length) { S.invMsg = 'ล้วงไม่ได้: เพื่อนทุกคนไม่มีไอเทมเลย'; invSync(); return; }
       others = okP;
     }
-    if (it.ringTarget) { var rl = []; st.order.forEach(function (o) { rl.push(o * 2, o * 2 + 1); }); pickStart(id, rl); return; }
     if (it.target && !others.length) { S.invMsg = 'ไม่มีเพื่อนให้ใช้'; invSync(); return; }
     if (it.target && others.length > 1) { pickStart(id, others); return; }
     invGo(id, it.target ? others[0] : undefined, 0);
@@ -1749,9 +1768,10 @@
   function audRoll(st) {
     var ev = st.last, ms = 0; if (!ev || ev.slot === undefined) return;
     if (ev.doom) {
-      sfx('doom', 0, 100); var ts = { meteor: 4700, shuffle: 4400, reset: 5000, inflate: 4600 }[ev.doom]; sfx('sting', 0, ts);
+      sfx('doom', 0, 100); var ts = { meteor: 4700, shuffle: 4400, reset: 5000, inflate: 4600, rotate: 4500 }[ev.doom]; sfx('sting', 0, ts);
       if (ev.doom === 'meteor') (ev.meteors || []).slice(0, 12).forEach(function (n, j) { sfx('whoosh', 0, 1700 + j * 200); sfx('meteorHit', 0, 2550 + j * 200); });
       else if (ev.doom === 'shuffle') { sfx('swirl', 0, 1500); sfx('swap', 0, 2200); sfx('land', 0, 3900); }
+      else if (ev.doom === 'rotate') { sfx('rumble', 0, 1400); sfx('swirl', 0, 1600); sfx('round', 0, 1500); sfx('land', 0, 4400); }
       else if (ev.doom === 'reset') { sfx('rumble', 0, 1600); sfx('swap', 0, 2600); sfx('land', 0, 4600); }
       else sfx('inflate', 0, 2000);
       return;
@@ -1783,15 +1803,24 @@
     a.items = cnt;
   }
   var DOOM_TXT = {
-    meteor: ['อุกกาบาตตก!', function (ev) { return 'ช่องไฟเกิดขึ้น ' + (ev.meteors || []).length + ' ช่อง อยู่ ' + CakeGame.G.DOOM_TURNS + ' ตา — หยุดบนช่องไฟเสีย ' + CakeGame.G.FIRE_LOSS + ' เหรียญ'; }],
+    meteor: ['อุกกาบาตตก!', function (ev) { return 'ช่องไฟเกิดขึ้น ' + (ev.meteors || []).length + ' ช่อง อยู่ ' + CakeGame.G.DOOM_TURNS + ' ตา — หยุดเสีย ' + CakeGame.G.FIRE_LOSS + ' เดินผ่านเสีย ' + CakeGame.G.FIRE_PASS + ' เหรียญ'; }],
     shuffle: ['เค้กสลับตำแหน่ง!', function () { return 'ทุกคนถูกสุ่มสลับที่กัน ใครใกล้ยอดอาจร่วงลงมา!'; }],
     inflate: ['ของแพงขึ้น!', function (ev, st) { return 'ราคาเชอร์รี่และของในร้านแพงขึ้น +' + Math.round(CakeGame.G.INFL_STEP * 100) + '% อยู่ ' + CakeGame.G.DOOM_TURNS + ' ตา'; }],
+    rotate: ['เค้กหมุน!', function () { return 'ทุกวงหมุนไม่เท่ากัน ทุกคนและช่องพิเศษหมุนตามไปด้วย'; }],
     reset: ['กลับจุดเริ่มต้น!', function () { return 'ทุกคนกลับไปจุดเริ่มต้น (เหรียญและไอเทมยังอยู่)'; }]
   };
   function showDoom(ev, st) {   // ชื่อเหตุการณ์กลางจอ (ขึ้นหลังคัตซีนเล่นไปแล้วช่วงหนึ่ง)
+    if (ev.doom === 'doomend') { $('db-ic').innerHTML = '<img src="' + Icons.px(ev.hasFire ? 'meteor' : 'inflate', 5) + '">'; $('db-t').textContent = ev.title; $('db-d').textContent = ev.desc; var bx0 = $('doomb'); bx0.firstElementChild.classList.remove('out'); bx0.style.display = 'flex'; return; }
     var d = DOOM_TXT[ev.doom]; if (!d) return;
     $('db-ic').innerHTML = '<img src="' + Icons.px(ev.doom, 5) + '">'; $('db-t').textContent = d[0]; $('db-d').textContent = d[1](ev, st);
     var box = $('doomb'); box.firstElementChild.classList.remove('out'); box.style.display = 'flex';
+  }
+  var DOOM_END = { meteor: ['ไฟอุกกาบาตดับแล้ว', 'ช่องไฟกลับเป็นช่องปกติ เดินผ่านได้ไม่เสียเหรียญแล้ว'], inflate: ['ราคากลับเป็นปกติ', 'เชอร์รี่และของในร้านกลับมาราคาเดิมแล้ว'] };
+  function startDoomEnd(de, st) {   // คัตซีนหายนะหมดฤทธิ์ (ไฟดับ / ราคากลับเป็นปกติ) หลังมินิเกมจบ
+    var ks = de.kinds || [], both = ks.length > 1, k0 = DOOM_END[ks[0]]; if (!k0) return;
+    var ev = { doom: 'doomend', at: -1, seq: 'e' + de.seq, fires: de.fires || [], prices: de.prices || null, title: both ? 'หายนะสงบแล้ว' : k0[0], desc: both ? DOOM_END.meteor[0] + ' • ' + DOOM_END.inflate[0] : k0[1], hasFire: ks.indexOf('meteor') >= 0, hasInfl: ks.indexOf('inflate') >= 0 };
+    sfx('round'); if (ev.hasFire) { sfx('swirl', 0, 300); sfx('land', 0, 1900); } if (ev.hasInfl) { sfx('swirl', 0, ev.hasFire ? 2400 : 400); sfx('land', 0, ev.hasFire ? 4300 : 2300); }
+    startCut({ id: 'doom', slot: -1, seq: ev.seq, ev: ev, D: CakeGame.G.DOOM_END_D - 0.3 }, st, performance.now(), function () { return 0; });
   }
   function hideDoom() { var box = $('doomb'); if (box) box.style.display = 'none'; }
   function scheduleFx(st, now) {
@@ -1931,7 +1960,7 @@
     }
     if (uf.id === 'freeze' && uf.target >= 0) { S.iceHold = {}; S.iceHold[uf.target] = true; }
     S.cut = c;
-    if (uf.id === 'doom' && window.CakeAudio && uf.ev && uf.ev.doom) CakeAudio.music('doom_' + uf.ev.doom, { fade: 0.25 });
+    if (uf.id === 'doom' && window.CakeAudio && uf.ev && uf.ev.doom && uf.ev.doom !== 'doomend') CakeAudio.music('doom_' + uf.ev.doom, { fade: 0.25 });
   }
   function cutFrame(st, now, tokens, view) {
     var c = S.cut; if (!c) return null;
@@ -2093,16 +2122,35 @@
   function doomCut(c, t, now, view, out, once, tfx) {
     var ev = c.ev || {}, k = ev.doom, RG = out.extra.rings, TY = CakeRender.TOP_Y, D = c.D, i, u, cf = c.cf, shake = 0, tB = 1.5;
     var at = ev.at != null && ev.at >= 0 ? view.tilePos(ev.at) : { x: 0, y: TY, z: 0, a: -Math.PI / 2, r: 0 }, a0 = at.a, cam;
-    var tTitle = k === 'meteor' ? 4.7 : k === 'shuffle' ? 4.4 : k === 'reset' ? 5.0 : 4.6;
+    var tTitle = k === 'doomend' ? 3.9 : k === 'meteor' ? 4.7 : k === 'shuffle' ? 4.4 : k === 'rotate' ? 4.5 : k === 'reset' ? 5.0 : 4.6;
     // ① ซูมช่องหายนะ: เสาแสงม่วงพุ่งขึ้น วงแหวนกระจาย แฟลช
-    if (t < 2.4) {
+    if (t < 2.4 && k !== 'doomend') {
       for (i = 0; i < 3; i++) { u = (t - i * 0.4) / 1.2; if (u > 0 && u < 1) RG.push({ x: at.x, y: at.y + 0.08, z: at.z, r: 0.7 + u * 4.2, col: i % 2 ? '#ff5ccf' : '#a855f7', a: 0.85 * (1 - u), noadd: 1, rot: t * 2 }); }
       var bu = cl01(t / 0.5) * (1 - cl01((t - 1.5) / 0.8)); if (bu > 0.01) RG.push({ x: at.x, y: at.y, z: at.z, r: 0.9, h: 14, beam: 1, col: '#b86bff', a: 0.45 * bu });
     }
     cf.flash = t > 1.0 && t < 1.6 ? { col: '#e6ccff', a: 0.8 * (1 - (t - 1.0) / 0.6) } : null;
-    if (t < tB) cam = { a: a0, rc: at.r + 6.4, yc: at.y + 3.2, rl: at.r, yl: at.y + 1.2, rate: 5 };
+    if (k === 'doomend') cam = { a: a0 + t * 0.14, rc: 50 - 5 * cl01(t / 4), yc: 25, rl: 0, yl: 6.5, rate: 2.2 };
+    else if (t < tB) cam = { a: a0, rc: at.r + 6.4, yc: at.y + 3.2, rl: at.r, yl: at.y + 1.2, rate: 5 };
     else cam = { a: a0 + (t - tB) * (k === 'shuffle' ? 0.3 : 0.16), rc: 50 - 6 * cl01((t - tB) / 4), yc: 25, rl: 0, yl: 6.5, rate: 2.2 };
-    if (k === 'meteor') {
+    if (k === 'doomend') {
+      var tF = ev.hasFire ? 0.5 : 99, tC = ev.hasFire ? 2.6 : 0.4, cyE = TY + 3.45;
+      if (ev.hasFire) {   // ไฟดับ: ช่องไฟเรืองแล้วมอด มีวงแหวนฟ้า/ขาวไล่ความร้อน ควันลอย
+        var gl = {}, hd = {}; (ev.fires || []).forEach(function (n, j) {
+          var q = view.tilePos(n), ag = t - tF - j * 0.12;
+          if (ag > 0 && ag < 1.6) gl[n] = { c: [1, 0.5, 0.1], a: 1 - ag / 1.6 };
+          if (ag > 0.2 && ag < 1.1) { var w = (ag - 0.2) / 0.9; RG.push({ x: q.x, y: q.y + 0.08, z: q.z, r: 0.4 + w * 2.4, col: '#8fd8ff', a: 0.85 * (1 - w), noadd: 1 }); RG.push({ x: q.x, y: q.y + 0.1, z: q.z, r: 0.25 + w * 1.1, col: '#ffffff', a: 0.8 * (1 - w) }); RG.push({ x: q.x, y: q.y, z: q.z, r: 0.6, h: 2.4 * w, beam: 1, col: '#cfd8e6', a: 0.35 * (1 - w) }); }
+        });
+        out.extra.glow = gl; cf.vig = { c: '120,200,255', a: 0.22 * cl01((t - tF) / 0.6) * (1 - cl01((t - 2.4) / 0.8)) };
+      }
+      if (ev.hasInfl) {   // ราคากลับ: เชอร์รี่พองอยู่ แล้วหดกลับขนาดเดิม ราคาลดลง
+        if (t >= tC) cam = { a: a0 + (t - tC) * 0.25, rc: 11.5, yc: TY + 5.2, rl: 0, yl: TY + 3.0, rate: 3 };
+        var sE = t < tC + 0.4 ? 1.6 : 1.6 - 0.6 * eo(cl01((t - tC - 0.4) / 1.4)) + 0.04 * Math.sin(t * 14) * (1 - cl01((t - tC - 0.4) / 1.4));
+        out.extra.cherry = 0; if (t > tC - 0.5) out.extra.cherryX = { x: 0, y: cyE, z: 0, s: sE, ry: t * 1.2 };
+        for (i = 0; i < 4; i++) { u = (t - tC - 0.4 - i * 0.4) / 0.9; if (u > 0 && u < 1) RG.push({ x: 0, y: cyE - 0.3, z: 0, r: 4.5 - u * 3.5, col: '#7fe3a0', a: 0.8 * (1 - u), noadd: 1 }); }
+        if (t > tC + 0.3 && t < tC + 2.4 && ev.prices) cf.price = { x: 0, y: cyE + 2.4, z: 0, old: ev.prices[0], nw: ev.prices[1], a: Math.min(cl01((t - tC - 0.3) / 0.3), 1 - cl01((t - tC - 2.1) / 0.3)) };
+        if (t > tC + 0.4 && t < tC + 0.75) cf.flash = { col: '#baf5cb', a: 0.3 * (1 - (t - tC - 0.4) / 0.35) };
+      }
+    } else if (k === 'meteor') {
       var ms = (ev.meteors || []).slice().sort(function (x, y) { return ((x * 37) % 11) - ((y * 37) % 11); }), hide = {}, glow = {}, mets = [];
       ms.forEach(function (n, j) {
         var t1 = 1.7 + j * 0.2, p = (t - t1) / 0.85, q = view.tilePos(n);
@@ -2114,6 +2162,10 @@
       });
       out.extra.hide = hide; out.extra.glow = glow; out.extra.meteors = mets;
       cf.vig = { c: '255,70,10', a: 0.32 * cl01((t - 1.4) / 1.0) * (1 - cl01((t - 5.2) / 1.4)) };
+    } else if (k === 'rotate') {
+      var envR = cl01((t - 1.2) / 0.6) * (1 - cl01((t - 5.2) / 0.8)), TRr = [[17.8, 5.9], [12.6, 9.7], [7.4, 12.9]];
+      if (envR > 0.01) TRr.forEach(function (tr, j) { RG.push({ x: 0, y: tr[1], z: 0, r: tr[0] * (1 + 0.03 * Math.sin(t * 4 + j)), col: j % 2 ? '#7cc0ff' : '#ff9fb5', a: 0.55 * envR, rot: t * (1 + j) * (j % 2 ? -1.4 : 1.4), noadd: 1 }); });
+      cf.vig = { c: '120,160,255', a: 0.24 * envR }; shake += cl01((t - 1.3) / 0.3) * (1 - cl01((t - 2.0) / 0.5)) * 0.25 * Math.sin(t * 60);
     } else if (k === 'shuffle') {
       var env = cl01((t - 1.4) / 0.6) * (1 - cl01((t - 4.2) / 0.8)), TR = [[17.8, 5.9], [12.6, 9.7], [7.4, 12.9]];
       if (env > 0.01) TR.forEach(function (tr, j) { RG.push({ x: 0, y: tr[1], z: 0, r: tr[0] * (1 + 0.03 * Math.sin(t * 4 + j)), col: j % 2 ? '#6fd3ff' : '#d98bff', a: 0.5 * env, rot: t * (1 + j) * (j % 2 ? -1 : 1), noadd: 1 }); });
@@ -2386,13 +2438,14 @@
     function tg(id, on, a, b) { var e = $(id); e.textContent = on ? a : b; e.classList.toggle('off', !on); }
     tg('st-mute', !(CAu && CAu.isMuted()), 'เปิด', 'ปิด');
     tg('st-snow', C2.snow, 'เปิด', 'ปิด'); tg('st-glow', C2.glow, 'เปิด', 'ปิด'); tg('st-shadow', C2.shadow, 'เปิด', 'ปิด'); tg('st-inv', C2.invert, 'กลับทิศ', 'ปกติ');
+    if (CAu && $('st-msyn')) { $('st-msyn').textContent = CAu.synthOnly ? 'เปิด' : 'ปิด'; $('st-msyn').classList.toggle('on', !!CAu.synthOnly); }
     $('st-sens').value = Math.round(C2.sens * 100); $('st-sens-n').textContent = Math.round(C2.sens * 100) + '%';
   }
   function openSettings() {
     if (CAu) CAu.resume();
     var inMenu = curScreen() === 'menu'; $('st-name').classList.toggle('on', inMenu);
     if (inMenu) $('st-name-in').value = $('name-in').value;
-    stSync(); $('settings').style.display = 'flex';
+    stSync(); if ($('st-mdiag') && CAu && CAu.diag) $('st-mdiag').textContent = CAu.diag(); $('settings').style.display = 'flex';
   }
   function closeSettings() { if ($('settings').style.display === 'none') return; $('settings').style.display = 'none'; if (curScreen() === 'menu') { $('name-in').value = $('st-name-in').value; myName(); } }
   ['mousedown', 'mouseup', 'click', 'wheel', 'contextmenu'].forEach(function (n) { $('settings').addEventListener(n, function (e) { e.stopPropagation(); }); });
@@ -2402,6 +2455,8 @@
     var el = $(a[1]); el.oninput = function () { CAu && CAu.setVol(a[0], el.value / 100); $(a[1] + '-n').textContent = el.value + '%'; };
     el.onchange = function () { if (CAu) CAu.sfx('click'); };
   });
+  $('st-msyn').onclick = function () { if (CAu) { CAu.setSynth(!CAu.synthOnly); stSync(); } };
+  $('st-mtest').onclick = function () { if (!CAu) return; CAu.testMusic(); stSync(); var d = $('st-mdiag'); d.textContent = CAu.diag(); setTimeout(function () { d.textContent = CAu.diag(); stSync(); }, 1500); };
   $('st-mute').onclick = function () { if (CAu) CAu.setMuted(!CAu.isMuted()); stSync(); };
   [['st-snow', 'snow'], ['st-glow', 'glow'], ['st-shadow', 'shadow'], ['st-inv', 'invert']].forEach(function (a) { $(a[0]).onclick = function () { CakeCfg[a[1]] = !CakeCfg[a[1]]; CakeCfg.save(); stSync(); }; });
   $('st-sens').oninput = function () { CakeCfg.sens = $('st-sens').value / 100; $('st-sens-n').textContent = $('st-sens').value + '%'; CakeCfg.save(); };
@@ -2416,8 +2471,8 @@
   });
   audScreen('menu');
   (function () {
-    try { S.skin = Math.max(0, Math.min(5, +localStorage.getItem('cakeparty-skin') | 0)); } catch (e) { S.skin = 0; }
-    function setSkin(v) { S.skin = (v + 6) % 6; try { localStorage.setItem('cakeparty-skin', S.skin); } catch (e) {} $('skin-name').textContent = Cake3D.CHAR_NAMES[S.skin]; var cs = document.querySelectorAll('#chgrid .chcard'); for (var i = 0; i < cs.length; i++) cs[i].classList.toggle('on', i === S.skin); }
+    try { S.skin = Math.max(0, Math.min(6, +localStorage.getItem('cakeparty-skin') | 0)); } catch (e) { S.skin = 0; }
+    function setSkin(v) { S.skin = (v + 7) % 7; try { localStorage.setItem('cakeparty-skin', S.skin); } catch (e) {} $('skin-name').textContent = Cake3D.CHAR_NAMES[S.skin]; var cs = document.querySelectorAll('#chgrid .chcard'); for (var i = 0; i < cs.length; i++) cs[i].classList.toggle('on', i === S.skin); }
     function openChar() {
       if (!window.Cake3D || !Cake3D.supported()) return;
       try {
@@ -2430,7 +2485,37 @@
     S.openChar = openChar; $('prevcv').onclick = openChar; $('ch-ok').onclick = function () { $('m-char').classList.remove('on'); $('m-main').classList.add('on'); };
     setSkin(S.skin);
   })();
-  $('btn-create').onclick = createRoom;
+  S.optMax = 4; S.optRounds = 2; S.optPk = 0; S.optPl = 0;
+  function showOpts() {   // แถบราคา: จุดกลางคือค่าแนะนำตามจำนวนคน+รอบ (5 ช่อง ช่องละ 20%)
+    var pr = CakeGame.Game.recommendPrices(S.optMax, S.optRounds, S.optPk, S.optPl);
+    $('opt-max').textContent = S.optMax; $('opt-rounds').textContent = S.optRounds;
+    $('opt-cherry').textContent = pr.cherry; $('opt-lift').textContent = pr.lifts.join('·');
+    $('sl-cherry').value = S.optPk; $('sl-lift').value = S.optPl;
+    [['cherry', 'tk-cherry', 'optPk'], ['lift', 'tk-lift', 'optPl']].forEach(function (z) {   // ขีดบอกช่อง + ราคาของแต่ละช่อง
+      var box = $(z[1]); box.textContent = '';
+      for (var k = -2; k <= 2; k++) {
+        var q = CakeGame.Game.recommendPrices(S.optMax, S.optRounds, z[0] === 'cherry' ? k : 0, z[0] === 'lift' ? k : 0);
+        var s = document.createElement('span'); s.className = 'tk' + (k === 0 ? ' mid' : '') + (S[z[2]] === k ? ' on' : '');
+        s.setAttribute('data-k', k); s.innerHTML = '<u></u><em>' + (z[0] === 'cherry' ? q.cherry : q.lifts.join('·')) + '</em>';
+        s.onclick = (function (kk, key, sl) { return function () { S[key] = kk; showOpts(); }; })(k, z[2]);
+        box.appendChild(s);
+      }
+    });
+  }
+  showOpts();
+  document.querySelectorAll('.stp').forEach(function (b) {   // ตัวเลือกห้อง: จำนวนผู้เล่นสูงสุด 2-4 / จำนวนรอบ 1-6
+    b.onclick = function () {
+      var k = b.getAttribute('data-k'), d = +b.getAttribute('data-d');
+      if (k === 'max') S.optMax = Math.max(2, Math.min(4, S.optMax + d)); else S.optRounds = Math.max(1, Math.min(6, S.optRounds + d));
+      S.optPk = 0; S.optPl = 0;   // เปลี่ยนคน/รอบ → แถบกลับมาที่ค่าแนะนำใหม่
+      showOpts();
+    };
+  });
+  $('sl-cherry').oninput = function () { S.optPk = +this.value; showOpts(); };
+  $('sl-lift').oninput = function () { S.optPl = +this.value; showOpts(); };
+  $('btn-create').onclick = function () { setMsg('menu-msg', ''); $('roomdlg').style.display = 'flex'; };   // กดสร้างห้อง → เลือกคน/รอบ → กดเริ่ม
+  $('rd-go').onclick = function () { $('roomdlg').style.display = 'none'; createRoom(); };
+  $('rd-cancel').onclick = function () { $('roomdlg').style.display = 'none'; };
   $('btn-join').onclick = joinRoom;
   $('btn-solo').onclick = solo;
 
@@ -2496,7 +2581,9 @@
     }
     btn('ผล: อุกกาบาตตก', 'คัตซีน: ซูมช่องหายนะ → ถอยกล้อง → ลูกไฟตก → ชื่อเหตุการณ์', function () { labDoom('meteor'); });
     btn('ผล: เค้กสลับตำแหน่ง', 'คัตซีน: วงแหวนหมุนรอบเค้ก ตัวหมากหมุนแล้วบินสลับที่', function () { labDoom('shuffle'); });
+    btn('ผล: เค้กหมุน', 'คัตซีน: วงแหวนหมุนสวนทาง เค้กบิดรูบิกทั้งกระดาน', function () { labDoom('rotate'); });
     btn('ผล: ของแพงขึ้น', 'คัตซีน: เชอร์รี่พองตัว เหรียญกระจาย ราคาขึ้น', function () { labDoom('inflate'); });
+    btn('ผล: หายนะจบ (ไฟดับ/ราคากลับ)', 'คัตซีน: ไฟอุกกาบาตดับ + เชอร์รี่หดกลับ ราคากลับเป็นปกติ', function () { labClear(); startDoomEnd({ seq: Date.now() % 100000, kinds: ['meteor', 'inflate'], fires: [], prices: [117, 90] }, S.game); });
     btn('ผล: กลับจุดเริ่มต้น', 'คัตซีน: เค้กสั่น คลื่นกระแทก ทุกคนบินกลับจุดเริ่ม', function () { labDoom('reset'); });
     skipSec = false; head(only ? 'อื่นๆ' : 'อื่นๆ');
     btn('ปิดตัวอย่างหน้าต่าง/ฉาก', 'ล้างทุกอย่าง', function () {});
@@ -2580,7 +2667,7 @@
       ['เป้าหมาย', 'ไต่เค้กขึ้นไปซื้อเชอร์รี่บนยอดให้ได้ เล่นทั้งหมด ' + G2.ROUNDS + ' รอบ ใครซื้อเชอร์รี่ รอบนั้นจบ ทุกคนกลับจุดเริ่ม แต่เหรียญและไอเทมยังอยู่'],
       ['ทอยเต๋า', 'ผลัดกันทอยตามลำดับ ใช้ไอเทมได้ก่อนทอยในตาตัวเองเท่านั้น กระเป๋าถือไอเทมได้ ' + CakeGame.MAX_ITEMS + ' ชิ้น (กด E เปิดกระเป๋า)'],
       ['เหรียญ', 'เริ่มด้วย ' + G2.START_COINS + ' เหรียญ ช่องเหรียญ +' + G2.COIN_GAIN + ' ช่องโดนหัก -' + G2.COIN_LOSS + ' ชนะมินิเกมได้ ' + G2.MINI_REWARDS.join('/') + ' เหรียญตามอันดับ'],
-      ['เชอร์รี่', 'ราคา ' + G2.CHERRY_PRICE + ' เหรียญ ถ้าไปถึงยอดแล้วเหรียญไม่พอ จะถูกส่งกลับจุดเริ่ม คิดให้ดีก่อนขึ้นไป! เชอร์รี่หนึ่งลูก = ' + G2.CHERRY_POINTS + ' ดาว'],
+      ['เชอร์รี่', 'ราคาตามที่เจ้าของห้องตั้ง (ค่าแนะนำ ' + G2.CHERRY_PRICE + ' เหรียญ) ถ้าไปถึงยอดแล้วเหรียญไม่พอ จะถูกส่งกลับจุดเริ่ม คิดให้ดีก่อนขึ้นไป! เชอร์รี่หนึ่งลูก = ' + G2.CHERRY_POINTS + ' ดาว'],
       ['เหตุการณ์ประจำรอบ', 'ต้นแต่ละรอบสุ่มกฎพิเศษทั้งกระดาน (เช่น ช่องเหรียญ x2, เชอร์รี่ลดราคา, วันโชคดี) 4 รอบไม่ซ้ำกัน ดูได้ที่แถบด้านบน'],
       ['ช่องพิเศษ', 'ร้านค้า: ซื้อไอเทม · ช่องปริศนา: สุ่มเหตุการณ์ · แม่มดขนม: จ่ายลุ้นเชอร์รี่ 10% · ช่องท้าทาย: เป่ายิ้งฉุบแย่งเหรียญ · ช่องเหรียญ / ช่องโดนหัก (ตำแหน่งสุ่มใหม่ทุกรอบ)'],
       ['มินิเกม', 'เมื่อทุกคนทอยครบ จะแข่งมินิเกม มีห้องซ้อมให้ลองก่อน ' + G2.PREP_TIME + ' วินาที'],

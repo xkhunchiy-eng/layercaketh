@@ -701,3 +701,95 @@ button,.sp-btn,.slot.full,.sitem,#gshop,.lb-code,.lb-name,.itempop,#mgres,.rr,.m
 .titlebox{background:linear-gradient(180deg,#c92c3a,#961524 60%,#6e0d1a)!important}
 .rulesbtn{background:linear-gradient(180deg,#fff,#ffe1e4)!important}
 #chstage{background:linear-gradient(180deg,#1a2f66,#2e5a98 60%,#6aa0c8)}
+
+/* แถบอันดับ: เหรียญ/เชอร์รี่ของแต่ละคนใต้รูป */
+#hud-rank{gap:10px}
+.hr-col{display:flex;flex-direction:column;align-items:center;gap:3px}
+.hr-st{display:flex;align-items:center;gap:4px;font:700 .95rem "TAGBA",monospace;color:#fff;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000;white-space:nowrap}
+.hr-st img{width:17px;height:17px;image-rendering:pixelated;margin-left:3px}
+.hr-st img:first-child{margin-left:0}
+.hr-st b{font-weight:700}
+
+/* ตัวเลือกห้อง (จำนวนผู้เล่น / จำนวนรอบ) */
+.roomopt{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:-4px}
+.ropt{display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,#ffffff30,#00000030);border:3px solid #fff;padding:6px 10px;color:#fff;font:700 1.1rem "TAGBA",monospace;text-shadow:2px 2px 0 #000b}
+.ropt span{margin-right:4px}
+.ropt b{min-width:1.4em;text-align:center;font-size:1.5rem;color:#ffe066}
+.ropt .stp{width:34px;height:34px;padding:0;font:700 1.4rem "TAGBA",monospace;background:#4aa8e8;color:#fff;border:3px solid #fff;box-shadow:0 3px 0 #2a6fa8;line-height:1;margin:0}
+#lobby-opt{margin-left:12px;font-style:normal;color:#ffe066;font:700 1rem "TAGBA",monospace;text-shadow:2px 2px 0 #000b}
+.roomopt{flex-direction:column;gap:8px;margin-bottom:0}
+.ropt{width:100%;justify-content:space-between;box-sizing:border-box}
+.ropt span{flex:1}
+.ropt .stp{font-family:Arial,sans-serif;font-weight:900;font-size:1.5rem}
+.ropt span{font-size:1.45rem}
+.ropt b{font-size:1.9rem}
+
+#roomdlg{position:fixed;inset:0;z-index:210;background:rgba(10,5,20,.7);align-items:center;justify-content:center;padding:16px}
+#roomdlg *{border-radius:0!important}
+.rdbox{width:min(92vw,380px);background:linear-gradient(180deg,#3a2863,#241743);border:4px solid #fff;padding:18px;display:flex;flex-direction:column;gap:12px;color:#fff;box-shadow:0 8px 0 #0a0510}
+.rdbox h2{margin:0;text-align:center;font-size:1.8rem;text-shadow:2px 2px 0 #b3265e,4px 4px 0 #0a0510}
+.rdbox .roomtop{width:100%;margin:0}
+.rdcancel{background:none;border:0;color:#fff9;font:700 1.1rem "TAGBA",monospace;cursor:pointer;padding:4px}
+/* ตกแต่งหน้าต่างตั้งค่าห้อง: โทนคริสต์มาส แดง-เขียว-ทอง */
+.rdbox{background:linear-gradient(180deg,#1f6b4a 0%,#154a38 45%,#0d2e26 100%);border:4px solid #ffd54a;box-shadow:0 0 0 4px #c8283c,0 0 0 8px #fff,0 12px 0 8px #0a0510,0 0 40px #ffd54a55;position:relative;padding-top:26px}
+.rdbox::before{content:"";position:absolute;left:-4px;right:-4px;top:-4px;height:12px;background:repeating-linear-gradient(135deg,#d9304a 0 10px,#fff 10px 20px)}
+.rdbox h2{color:#fff3b0;text-shadow:2px 2px 0 #c8283c,4px 4px 0 #0a0510}
+.rdbox .ropt{background:linear-gradient(180deg,#ffffff2e,#00000040);border:3px solid #ffe9a0;box-shadow:inset 0 2px 0 #ffffff40}
+.rdbox .ropt b{color:#ffd54a;text-shadow:2px 2px 0 #000a}
+.rdbox .ropt .stp{background:linear-gradient(180deg,#e8485c,#b3263c);border:3px solid #fff;box-shadow:0 3px 0 #70121f;color:#fff}
+.rdbox .ropt .stp:hover{background:linear-gradient(180deg,#ff6478,#c8283c)}
+.rdbox .roomtop{background:linear-gradient(180deg,#ffe066,#f2a81d);color:#5a2a00;border:4px solid #fff;box-shadow:0 6px 0 #a8650a,0 0 18px #ffd54a88;text-shadow:1px 1px 0 #fff8;padding:16px 10px}
+.rdbox .roomtop:hover{background:linear-gradient(180deg,#fff08a,#ffb830)}
+.rdcancel{color:#ffffffb0}
+#roomdlg #rd-go{background:linear-gradient(180deg,#ffe066,#f2a81d)!important;color:#5a2a00!important;border:4px solid #fff!important;box-shadow:0 6px 0 #a8650a,0 0 18px #ffd54a88!important;text-shadow:1px 1px 0 #fff8!important}
+#roomdlg #rd-go:hover{background:linear-gradient(180deg,#fff08a,#ffb830)!important}
+/* หน้าต่างตั้งค่าห้อง: ขยายให้ใหญ่ขึ้น */
+.rdbox{width:min(94vw,620px);padding:40px 34px 28px;gap:20px}
+.rdbox h2{font-size:2.8rem}
+.rdbox .ropt{padding:14px 18px}
+.rdbox .ropt span{font-size:2.1rem}
+.rdbox .ropt b{font-size:2.6rem;min-width:1.6em}
+.rdbox .ropt .stp{width:64px;height:64px;font-size:2.4rem}
+#roomdlg #rd-go{font-size:2.6rem;padding:26px 10px}
+.rdcancel{font-size:1.5rem;padding:8px}
+.rdbox .ropt small{display:block;font-size:1rem;color:#ffe9a0;margin-top:2px}
+.rdbox .ropt b.sm{font-size:1.9rem;min-width:5.2em}
+#roomdlg{overflow:auto;align-items:flex-start}
+.rdbox{margin:auto;gap:12px;padding:34px 30px 20px}
+.rdbox h2{font-size:2.3rem}
+.rdbox .ropt{padding:8px 16px}
+.rdbox .ropt span{font-size:1.8rem}
+.rdbox .ropt b{font-size:2.2rem}
+.rdbox .ropt .stp{width:52px;height:52px;font-size:2rem}
+#roomdlg #rd-go{font-size:2.2rem;padding:16px 10px}
+.rdcancel{font-size:1.3rem;padding:2px}
+.rsl{background:linear-gradient(180deg,#ffffff2e,#00000040);border:3px solid #ffe9a0;padding:8px 16px 6px;color:#fff;box-shadow:inset 0 2px 0 #ffffff40}
+.rsl-h{display:flex;justify-content:space-between;align-items:baseline;font:700 1.8rem "TAGBA",monospace;text-shadow:2px 2px 0 #000b}
+.rsl-h b{color:#ffd54a;font-size:2.2rem}
+.rsl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:6px 0 0;cursor:pointer}
+.rsl input[type=range]::-webkit-slider-runnable-track{height:12px;background:linear-gradient(90deg,#3bb273,#ffd54a 50%,#e8485c);border:3px solid #fff}
+.rsl input[type=range]::-moz-range-track{height:6px;background:linear-gradient(90deg,#3bb273,#ffd54a 50%,#e8485c);border:3px solid #fff}
+.rsl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:34px;margin-top:-13px;background:#fff;border:3px solid #c8283c;box-shadow:0 3px 0 #70121f}
+.rsl input[type=range]::-moz-range-thumb{width:20px;height:28px;background:#fff;border:3px solid #c8283c;border-radius:0}
+.rsl-t{display:flex;justify-content:space-between;padding:0 13px;margin-top:2px;font:700 1.05rem "TAGBA",monospace;color:#ffe9a0}
+.rsl-t .tk{width:0;display:flex;flex-direction:column;align-items:center;cursor:pointer;overflow:visible}
+.rsl-t .tk u{display:block;width:4px;height:12px;background:#fff;box-shadow:1px 1px 0 #000a}
+.rsl-t .tk.mid u{height:18px;background:#ffd54a}
+.rsl-t .tk em{font-style:normal;white-space:nowrap;margin-top:3px;text-shadow:1px 1px 0 #000b}
+.rsl-t .tk.on em{color:#fff;font-size:1.2rem}
+.rsl-t .tk.mid em{color:#ffd54a}
+.rsl-t{padding:0 30px;font-size:.95rem}
+.rsl-t .tk.on em{font-size:1.05rem}
+.rdbox{gap:8px;padding:30px 28px 12px}
+.rdbox h2{font-size:2rem;margin-bottom:2px}
+.rdbox .ropt{padding:4px 14px}
+.rdbox .ropt span{font-size:1.6rem}
+.rdbox .ropt b{font-size:2rem}
+.rdbox .ropt .stp{width:44px;height:44px;font-size:1.7rem}
+.rsl{padding:6px 14px 4px}
+.rsl-h{font-size:1.6rem}
+.rsl-h b{font-size:2rem}
+.rsl input[type=range]{margin-top:2px}
+#roomdlg #rd-go{font-size:2rem;padding:12px 10px}
+#sound-tip{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:300;background:#c8283c;color:#fff;border:3px solid #fff;padding:6px 16px;font:700 1.2rem "TAGBA",monospace;box-shadow:0 4px 0 #70121f;pointer-events:none;animation:stip 1.2s ease-in-out infinite}
+@keyframes stip{50%{transform:translateX(-50%) scale(1.07)}}

@@ -455,10 +455,47 @@ var Cake3D = (function () {
     b.push().tr(-0.25, 0.3, 0.46).sc(1, 0.7, 0.5); b.sphere(0.11, 6, 4, '#ffffff'); b.pop();
     return dressChar(R, P, b);
   }
-  var CHAR_NAMES = ['ลูกอม', 'เม็ดยา', 'เยลลี่', 'คัพเค้ก', 'ขนมปังขิง', 'ไอศกรีม'];
+  function makePeach(R, col) {   // ลูกพีชคอสูง: หัวลูกพีช + ปกคอสูงรัดหน้า + ตัวทรงกระบอกสีเนื้อสูง ~2 เท่า + กางเกงป่อง
+    var P = {}, b = new G.Builder(), ink = '#3a2a3a', pk = col || '#ff8fb3', S1 = '#efbd93', S2 = '#e0a67b', S3 = '#c98e66', HY = 1.55, q;
+    b.jit = 0.012;
+    // หมายเหตุ: b.cyl(rt บน, rb ล่าง, h, ...) ฐานอยู่ที่จุด tr() แล้วสูงขึ้นไป h
+    // กางเกงป่องสีเนื้อ (เข้มกว่าตัวนิดหน่อย) ชายขาจั๊ม
+    [-1, 1].forEach(function (sx) {
+      b.push().tr(sx * 0.27, -0.44, 0).sc(1.0, 0.92, 1.0); b.sphere(0.4, 10, 7, S2); b.pop();
+      b.push().tr(sx * 0.2, -0.86, 0); b.cyl(0.2, 0.2, 0.12, 8, S3); b.pop();
+    });
+    b.push().tr(0, -0.55, 0); b.cyl(0.46, 0.5, 0.5, 12, S2); b.pop();
+    // ตัวทรงกระบอก + ลายวง + เข็มขัดสีเนื้อเข้ม
+    b.push().tr(0, -0.12, 0); b.cyl(0.36, 0.4, 1.25, 12, { t: S1, b: S1, s: S1, sf: function (k) { return k % 2 ? S1 : '#ebb88d'; } }); b.pop();
+    b.push().tr(0, -0.1, 0); b.cyl(0.43, 0.43, 0.12, 12, S3); b.pop();
+    b.push().tr(0, 0.5, 0); b.cyl(0.378, 0.378, 0.04, 12, S3); b.pop();
+    b.push().tr(0, 0.86, 0); b.cyl(0.368, 0.368, 0.04, 12, S3); b.pop();
+    // หัวลูกพีช
+    b.push().tr(0, HY, 0).sc(1.0, 0.96, 0.97); b.sphere(0.55, 14, 10, pk); b.pop();
+    b.push().tr(0, HY + 0.44, 0.1).sc(0.5, 0.28, 0.5); b.sphere(0.3, 8, 5, '#e5638f'); b.pop();   // รอยบุ๋มยอดพีช
+    // รอยผ่าพีชยาวพาดข้ามกลางหัว (หน้า→หลัง) เหมือนรอยขีดของลูกพีชจริง — ไม่มีขีดระหว่างตาแล้ว
+    for (var th = -1.25; th <= 1.26; th += 0.17) {
+      b.push().tr(0, HY + Math.cos(th) * 0.53, Math.sin(th) * 0.53).sc(0.3, 0.65, 0.65); b.sphere(0.07, 6, 4, '#e5638f'); b.pop();
+    }
+    // ปกคอสูงรัดรูป ไต่ขึ้นถึงกลางหน้า
+    b.push().tr(0, HY - 0.22, 0); b.cyl(0.575, 0.55, 0.16, 14, S1); b.pop();
+    b.push().tr(0, HY - 0.4, 0); b.cyl(0.54, 0.5, 0.2, 14, S1); b.pop();
+    b.push().tr(0, HY - 0.6, 0); b.cyl(0.47, 0.4, 0.22, 14, S1); b.pop();
+    b.push().tr(0, HY - 0.08, 0); b.cyl(0.59, 0.59, 0.04, 14, S3); b.pop();   // ขอบปก
+    b.push().tr(0, HY - 0.3, 0); b.cyl(0.55, 0.55, 0.02, 14, S3); b.pop();
+    P.body = R.mesh(b);
+    q = new G.Builder(); q.sphere(0.075, 6, 5, ink); P.eye = R.mesh(q);
+    q = new G.Builder(); q.sphere(0.12, 6, 4, '#ff6f9a'); P.cheek = R.mesh(q);
+    q = new G.Builder(); q.box(0.1, 0.03, 0.03, '#7a3a4a'); P.mouth = R.mesh(q);
+    q = new G.Builder(); q.push().tr(0, -0.62, 0); q.cyl(0.05, 0.05, 0.62, 5, ink); q.pop(); q.push().tr(0, -0.62, 0); q.sphere(0.1, 6, 4, S1); q.pop(); P.arm = R.mesh(q);
+    q = new G.Builder(); q.push().tr(0, -0.58, 0); q.cyl(0.05, 0.05, 0.58, 5, ink); q.pop(); q.push().tr(0, -0.58, 0.05).sc(1, 0.45, 1.5); q.sphere(0.11, 6, 4, ink); q.pop(); P.leg = R.mesh(q);
+    P.tall = true; P.cy = 1.4; P.hh = 0.77; P.rad = 0.43; P.headY = 1.4 + HY; P.vs = 0.6;
+    return P;
+  }
+  var CHAR_NAMES = ['ลูกอม', 'เม็ดยา', 'เยลลี่', 'คัพเค้ก', 'ขนมปังขิง', 'ไอศกรีม', 'จู๋โด่'];
   function getChar(R, skin, hex) {
     var c = R._chr = R._chr || {}, k = skin + hex;
-    return c[k] || (c[k] = skin === 1 ? makePill(R, hex) : skin === 2 ? makeJelly(R, hex) : skin === 3 ? makeCupcake(R, hex) : skin === 4 ? makeGinger(R, hex) : skin === 5 ? makeCone(R, hex) : makeCandy(R, hex));
+    return c[k] || (c[k] = skin === 1 ? makePill(R, hex) : skin === 2 ? makeJelly(R, hex) : skin === 3 ? makeCupcake(R, hex) : skin === 4 ? makeGinger(R, hex) : skin === 5 ? makeCone(R, hex) : skin === 6 ? makePeach(R, hex) : makeCandy(R, hex));
   }
   function drawCandy(R, P, base, tt, moving, ph, tint) {
     var o = { tint: tint || [1.1, 1.1, 1.1], emis: [0.08, 0.08, 0.08] }, w = moving ? tt * 13 + ph : 0, idle = Math.sin(tt * 2.4 + ph);
@@ -467,7 +504,11 @@ var Cake3D = (function () {
     R.draw(P.body, body, o);
     var per = 3.4 + (ph % 1) * 0.8, bt = (tt + ph * 2) % per, blink = bt < 0.14 ? Math.max(0.08, Math.abs(bt - 0.07) / 0.07) : 1;
     [-1, 1].forEach(function (sx) {
-      if (P.pill) {   // ตาเบี้ยวนิดๆ ซ้ายสูง/ใหญ่กว่า ขวาต่ำ/เล็กกว่า
+      if (P.tall) {   // ตาเอียงไม่เท่ากัน: ซ้ายใหญ่เอียงขึ้น ขวาเล็กเอียงลง
+        var tl = sx < 0, ex2 = tl ? -0.21 : 0.2, ey2 = 1.55 + (tl ? 0.15 : 0.1), es2 = tl ? 1.3 : 0.95, ez2 = Math.sqrt(0.3 - ex2 * ex2 - (ey2 - 1.55) * (ey2 - 1.55)) - 0.03;
+        R.draw(P.eye, M4.mul(body, M4.mul(M4.translate(ex2, ey2, ez2), M4.mul(M4.rotZ(tl ? 0.55 : -0.25), M4.scale(es2 * 0.8, es2 * 1.3 * blink, 0.7)))), { unlit: true, noCast: true, grain: 0 });
+        R.draw(P.cheek, M4.mul(body, M4.mul(M4.translate(sx * 0.4, 1.55 + 0.0, 0.34), M4.scale(1, 0.7, 0.4))), { noCast: true, tint: [1.1, 1, 1.05] });
+      } else if (P.pill) {   // ตาเบี้ยวนิดๆ ซ้ายสูง/ใหญ่กว่า ขวาต่ำ/เล็กกว่า
         var ex = sx < 0 ? -0.2 : 0.22, ey = sx < 0 ? 0.36 : 0.22, es = sx < 0 ? 1.25 : 0.9, ez = Math.sqrt(0.25 - ex * ex) - 0.02;
         R.draw(P.eye, M4.mul(body, M4.mul(M4.translate(ex, ey, ez), M4.scale(es, es * blink, 0.7))), { unlit: true, noCast: true, grain: 0 });
         R.draw(P.cheek, M4.mul(body, M4.mul(M4.translate(sx * 0.32, 0.02, 0.37), M4.scale(1, 0.7, 0.4))), { noCast: true, tint: [1.1, 1, 1.05] });
@@ -483,7 +524,7 @@ var Cake3D = (function () {
       var arm = moving ? -sw * 0.8 : idle * 0.12 * sx;
       R.draw(P.arm, M4.mul(bodyBase, M4.mul(M4.translate(sx * (P.rad - 0.02), -0.05, 0), M4.mul(M4.rotZ(sx * (0.55 + (moving ? 0.1 : 0.04 * idle))), M4.rotX(arm)))), o);
     });
-    R.draw(P.mouth, M4.mul(body, P.pill ? M4.translate(0.03, 0.0, 0.495) : M4.translate(0, P.face.my, P.face.mz)), { unlit: true, noCast: true, grain: 0 });
+    if (!P.tall) R.draw(P.mouth, M4.mul(body, P.pill ? M4.translate(0.03, 0.0, 0.495) : M4.translate(0, P.face.my, P.face.mz)), { unlit: true, noCast: true, grain: 0 });
   }
 
   /* ---------- ตัวอย่างตัวละครหน้าเมนู (หันหน้าตามเมาส์) ---------- */
@@ -499,7 +540,7 @@ var Cake3D = (function () {
     var R = this.R, k = 0.18, tt = (now || 0) / 1000;
     this.yaw += (Math.max(-1.1, Math.min(1.1, mx * 1.2)) - this.yaw) * k; this.pitch += (Math.max(-0.25, Math.min(0.25, my * 0.3)) - this.pitch) * k;
     var m = M4.mul(M4.translate(0, 0.12 + Math.sin(tt * 2) * 0.03, 0), M4.mul(M4.rotY(this.yaw), M4.mul(M4.rotX(this.pitch), M4.scale(0.95, 0.95, 0.95))));
-    var self = this, scene = function () { R.draw(self.plate, null, null); if (self.mesh) R.draw(self.mesh, m, null); else drawCandy(R, getChar(R, skin || 0, hex || CANDY_COL[0]), m, tt, false, 0.3, [1.12, 1.1, 1.1]); };
+    var self = this, scene = function () { R.draw(self.plate, null, null); if (self.mesh) R.draw(self.mesh, m, null); else { var P0 = getChar(R, skin || 0, hex || CANDY_COL[0]); drawCandy(R, P0, P0.vs ? M4.mul(m, M4.scale(P0.vs, P0.vs, P0.vs)) : m, tt, false, 0.3, [1.12, 1.1, 1.1]); } };
     R.shadowBegin(this.lvp); scene(); R.sceneBegin(this.vp, this.eye, '#7480b4', 40, 90); scene(); R.post();
   };
 
@@ -518,7 +559,7 @@ var Cake3D = (function () {
     this.yaw += (Math.max(-1.2, Math.min(1.2, mx * 1.3)) - this.yaw) * 0.16; this.pitch += (Math.max(-0.3, Math.min(0.3, my * 0.35)) - this.pitch) * 0.16;
     var eye = [1.95, 2.4, 9.2], vp = M4.mul(M4.persp(32 * Math.PI / 180, cw / ch, 0.5, 60), M4.look(eye, [1.95, 1.0, 0], [0, 1, 0])), self = this;
     var m = M4.mul(M4.translate(0, 0.2 + Math.sin(tt * 2) * 0.03, 0), M4.mul(M4.rotY(this.yaw), M4.mul(M4.rotX(this.pitch), M4.scale(1.0, 1.0, 1.0))));
-    var scene = function () { R.draw(self.plate, null, { tint: [0.72, 0.72, 0.78] }); drawCandy(R, getChar(R, skin || 0, hex || CANDY_COL[0]), m, tt, false, 0.3, [1.12, 1.1, 1.1]); };
+    var scene = function () { R.draw(self.plate, null, { tint: [0.72, 0.72, 0.78] }); var P0 = getChar(R, skin || 0, hex || CANDY_COL[0]); drawCandy(R, P0, P0.vs ? M4.mul(m, M4.scale(P0.vs * 1.15, P0.vs * 1.15, P0.vs * 1.15)) : m, tt, false, 0.3, [1.12, 1.1, 1.1]); };
     R.shadowBegin(this.lvp); scene(); R.sceneBegin(vp, eye, '#8f9bd0', 400, 800); scene(); R.post();
   };
   // ภาพ close-up หน้าตัวละคร หันไปทางซ้ายเล็กน้อย -> คืนค่าเป็น dataURL (ใช้ซ้ำที่อื่นได้)
@@ -530,9 +571,9 @@ var Cake3D = (function () {
     var R = this.R, tt = (now || 0) / 1000; R.resize(this.cv.width, this.cv.height);
     this.yaw += (Math.max(-1.0, Math.min(1.0, mx * 1.1)) - this.yaw) * 0.2; this.pitch += (Math.max(-0.35, Math.min(0.35, my * 0.5)) - this.pitch) * 0.2;
     var eye = [0, 1.75, 4.0], vp = M4.mul(M4.persp(30 * Math.PI / 180, 1, 0.5, 40), M4.look(eye, [0, 1.65, 0], [0, 1, 0]));
-    var P = getChar(R, skin || 0, hex || CANDY_COL[0]), m = M4.mul(M4.translate(0, 0.1, 0), M4.mul(M4.rotY(this.yaw), M4.mul(M4.rotX(this.pitch), M4.scale(1.5, 1.5, 1.5))));
+    var P = getChar(R, skin || 0, hex || CANDY_COL[0]), m = M4.mul(M4.translate(0, 0.1 - (P_off(skin, R)), 0), M4.mul(M4.rotY(this.yaw), M4.mul(M4.rotX(this.pitch), M4.scale(1.5, 1.5, 1.5))));
     var scene = function () { drawCandy(R, P, m, tt, false, 0.3, [1.12, 1.1, 1.1]); };
-    R.shadowBegin(this.lvp); scene(); R.sceneBegin(vp, eye, ['#ffd0de', '#cfe7ff', '#fff0b8', '#d3f5d8', '#ffe2c4', '#e6d9ff'][(skin || 0) % 6], 80, 160); scene(); R.post();
+    R.shadowBegin(this.lvp); scene(); R.sceneBegin(vp, eye, ['#ffd0de', '#cfe7ff', '#fff0b8', '#d3f5d8', '#ffe2c4', '#e6d9ff', '#ffd9c7'][(skin || 0) % 7], 80, 160); scene(); R.post();
   };
 
   function buildBag() {
@@ -674,6 +715,7 @@ var Cake3D = (function () {
     R.shadowBegin(lvp); scene(); R.sceneBegin(vp, eye, '#000000', 400, 800); scene(); R.post();
     return vp;
   };
+  function P_off(skin, R, hex) { var P = getChar(R, skin || 0, hex || CANDY_COL[0]); return P.headY ? 1.5 * (P.headY - 1.2) : 0; }
   var _pcache = {}, _pcv = null, _pR = null;
   function portrait(skin, hex, size) {
     if (window.PORTART && window.PORTART[skin]) return window.PORTART[skin];   // รูปวาดจริงจากผู้ออกแบบ
@@ -681,22 +723,22 @@ var Cake3D = (function () {
     if (!_pcv) { _pcv = document.createElement('canvas'); _pcv.width = size; _pcv.height = size; _pR = new G.Renderer(_pcv); _pR.resize(size, size); }
     var R = _pR, Ld = R.light, lvp = M4.mul(M4.ortho(-3, 3, -3, 3, 1, 40), M4.look([Ld[0] * 12, 1.2 + Ld[1] * 12, Ld[2] * 12], [0, 1.2, 0], [0, 1, 0]));
     var eye = [0.1, 1.9, 4.5], vp = M4.mul(M4.persp(30 * Math.PI / 180, 1, 0.5, 40), M4.look(eye, [-0.05, 1.65, 0], [0, 1, 0]));
-    var P = getChar(R, skin, hex), m = M4.mul(M4.translate(0, 0.1, 0), M4.mul(M4.rotY(-0.62), M4.mul(M4.rotX(0.06), M4.scale(1.5, 1.5, 1.5))));
+    var P = getChar(R, skin, hex), m = M4.mul(M4.translate(0, 0.1 - P_off(skin, R, hex), 0), M4.mul(M4.rotY(-0.62), M4.mul(M4.rotX(0.06), M4.scale(1.5, 1.5, 1.5))));
     var scene = function () { drawCandy(R, P, m, 0.4, false, 0.3, [1.12, 1.1, 1.1]); };
-    R.shadowBegin(lvp); scene(); R.sceneBegin(vp, eye, ['#ffd0de', '#cfe7ff', '#fff0b8', '#d3f5d8', '#ffe2c4', '#e6d9ff'][skin % 6], 80, 160); scene(); R.post();
+    R.shadowBegin(lvp); scene(); R.sceneBegin(vp, eye, ['#ffd0de', '#cfe7ff', '#fff0b8', '#d3f5d8', '#ffe2c4', '#e6d9ff', '#ffd9c7'][skin % 7], 80, 160); scene(); R.post();
     return (_pcache[key] = _pcv.toDataURL('image/png'));
   }
   var _portraits = null;
   function portraits(hexes, size) {
-    if (_portraits) return _portraits; size = size || 220; var art = window.PORTART && window.PORTART.length >= 4 ? window.PORTART.slice(0, 6) : [];
+    if (_portraits) return _portraits; size = size || 220; var art = window.PORTART && window.PORTART.length >= 4 ? window.PORTART.slice(0, 7) : [];
     var cv = document.createElement('canvas'); cv.width = size; cv.height = size;
-    var R = new G.Renderer(cv); R.resize(size, size); var out = art.slice(), bgs = ['#ffd0de', '#cfe7ff', '#fff0b8', '#d3f5d8', '#ffe2c4', '#e6d9ff'];
+    var R = new G.Renderer(cv); R.resize(size, size); var out = art.slice(), bgs = ['#ffd0de', '#cfe7ff', '#fff0b8', '#d3f5d8', '#ffe2c4', '#e6d9ff', '#ffd9c7'];
     var pb = new G.Builder(); pb.jit = 0; pb.cyl(0.01, 0.01, 0.01, 4, '#ffffff'); var dummy = R.mesh(pb);
     var Ld = R.light, lvp = M4.mul(M4.ortho(-3, 3, -3, 3, 1, 40), M4.look([Ld[0] * 12, 1.2 + Ld[1] * 12, Ld[2] * 12], [0, 1.2, 0], [0, 1, 0]));
     var eye = [0.1, 1.9, 4.5], vp = M4.mul(M4.persp(30 * Math.PI / 180, 1, 0.5, 40), M4.look(eye, [-0.05, 1.65, 0], [0, 1, 0]));
-    for (var k = art.length; k < 6; k++) {
+    for (var k = art.length; k < 7; k++) {
       (function (k) {
-        var P = getChar(R, k, hexes[k] || CANDY_COL[k % 4]), m = M4.mul(M4.translate(0, 0.1, 0), M4.mul(M4.rotY(-0.62), M4.mul(M4.rotX(0.06), M4.scale(1.5, 1.5, 1.5))));
+        var P = getChar(R, k, hexes[k] || CANDY_COL[k % 4]), m = M4.mul(M4.translate(0, 0.1 - (P.headY ? 1.5 * (P.headY - 1.2) : 0), 0), M4.mul(M4.rotY(-0.62), M4.mul(M4.rotX(0.06), M4.scale(1.5, 1.5, 1.5))));
         var scene = function () { drawCandy(R, P, m, 0.4, false, 0.3, [1.12, 1.1, 1.1]); };
         R.shadowBegin(lvp); scene(); R.sceneBegin(vp, eye, bgs[k], 80, 160); scene(); R.post();
         out.push(cv.toDataURL('image/png'));
@@ -1311,7 +1353,7 @@ var Cake3D = (function () {
       this.padMesh = function (hex) { self.pdM = self.pdM || {}; var m = self.pdM[hex]; if (!m) { var b = new G.Builder(), k, a; b.jit = 0.012; b.cyl(2.5, 2.6, 1.6, 20, hex); b.push().tr(0, 1.6, 0); b.cyl(2.6, 2.6, 0.22, 20, '#fffaf0'); b.pop(); b.push().tr(0, 1.82, 0); b.cyl(1.9, 2.0, 0.9, 18, hex); b.pop(); for (k = 0; k < 14; k++) { a = k / 14 * 6.283; b.push().tr(Math.cos(a) * 2.62, 1.2 - ((k * 5) % 3) * 0.12, Math.sin(a) * 2.62); b.cyl(0.14, 0.14, 0.5, 6, '#fffaf0'); b.pop(); } b.push().tr(0, 2.72, 0); b.sphere(0.55, 8, 6, '#ff2a44'); b.pop(); m = self.pdM[hex] = R.mesh(b); } return m; };
       (function () { var b = new G.Builder(); b.jit = 0.01; b.push().tr(0, 0, -0.15); b.box(10.4, 6.2, 0.6, '#fffaf0'); b.pop(); b.push().tr(0, 0.3, 0); b.box(9.8, 5.6, 0.8, '#3b2a52'); b.pop(); for (var k = 0; k < 18; k++) { var a = k / 18 * 6.283; b.push().tr(Math.cos(a) * 0 + (k - 8.5) * 0.55, 6.2, 0.1); b.sphere(0.26, 5, 4, k % 2 ? '#ff8fb8' : '#fffaf0'); b.pop(); } self.boardM = R.mesh(b); })();
       this.cardM = function (sy, col) { self.cdM = self.cdM || {}; var m = self.cdM[sy]; if (!m) { var b = new G.Builder(); b.jit = 0.01; b.push().tr(0, 0, 0); b.box(3.3, 0.18, 2.3, '#7a4fb5'); b.pop(); b.push().tr(0, 0.18, 0); b.box(2.7, 0.06, 1.7, '#fff1c9'); b.pop(); b.push().tr(0, 0.24, 0); b.sphere(0.3, 6, 4, '#ffb3d9'); b.pop();
-        b.push().tr(0, -0.18, 0); b.box(3.3, 0.18, 2.3, '#7a4fb5'); b.pop(); b.push().tr(0, -0.36, 0); b.box(3.3, 0.18, 2.3, col); b.pop(); b.push().tr(0, -0.42, 0); b.box(2.9, 0.06, 1.9, '#fffaf0'); b.pop();
+        b.push().tr(0, -0.18, 0); b.box(3.3, 0.18, 2.3, '#7a4fb5'); b.pop(); b.push().tr(0, -0.36, 0); b.box(3.3, 0.18, 2.3, '#7a4fb5'); b.pop(); b.push().tr(0, -0.42, 0); b.box(3.1, 0.06, 2.1, col); b.pop(); b.push().tr(0, -0.45, 0); b.box(2.7, 0.06, 1.7, '#fffaf0'); b.pop();   // สีการ์ดอยู่ใต้ท้องการ์ดเท่านั้น (เว้นขอบ) ไม่โผล่ข้างการ์ดตอนคว่ำ
         var K = 1.8, C = function (a, bb, h, sg, c, x, y, z) { b.push().tr((x || 0) * K, -0.46 - (y || 0) * K, (z || 0) * K).rx(Math.PI); b.cyl(a * K, bb * K, h * K, sg, c); b.pop(); }, Sp = function (r, c, x, y, z) { b.push().tr((x || 0) * K, -0.46 - y * K, (z || 0) * K); b.sphere(r * K, 7, 5, c); b.pop(); }, Bx = function (w, h, d, c, x, y, z) { b.push().tr((x || 0) * K, -0.46 - (y || 0) * K, (z || 0) * K).rx(Math.PI); b.box(w * K, h * K, d * K, c); b.pop(); }, k;
         if (sy === 0) { C(0.5, 0.36, 0.5, 12, '#f1d9a8', 0, 0); C(0.55, 0.55, 0.22, 12, '#ff8fb8', 0, 0.5); C(0.42, 0.42, 0.22, 12, '#ff8fb8', 0, 0.7); C(0.28, 0.28, 0.2, 10, '#ff8fb8', 0, 0.9); Sp(0.17, '#ff2a44', 0, 1.2); }
         else if (sy === 1) { C(0.42, 0.04, 0.95, 10, '#e8b574', 0, 0); Sp(0.5, '#ffb3d9', 0, 1.25); Sp(0.4, '#fff1c9', 0, 1.7); Sp(0.13, '#ff2a44', 0, 2.1); }
@@ -1452,7 +1494,8 @@ var Cake3D = (function () {
         var ms = so.fl = so.fl || [];
         v.cs.forEach(function (c, k) { var cx = (134 + 78 * (k % 4) - 251) * 0.05, cz = (58 + 56 * Math.floor(k / 4) - 142) * 0.05, tg = c[1] ? 1 : 0; ms[k] = (ms[k] === undefined ? tg : ms[k]) + (tg - (ms[k] === undefined ? tg : ms[k])) * Math.min(1, dtm * 14);
           var ang = ms[k] * Math.PI, lift = Math.sin(ms[k] * Math.PI) * 1.2 + (c[1] === 2 ? 0.08 + Math.sin(tt * 4 + k) * 0.06 : 0);
-          R.draw(self.cardM(c[0], v.scl[c[0]]), M4.mul(M4.translate(cx, 0.45 + lift, cz), M4.rotX(ang)), { noCast: true }); });
+          var sk3 = (so.symk = so.symk || [])[k]; if (c[1]) sk3 = so.symk[k] = c[0]; else if (sk3 === undefined) sk3 = 0;   // การ์ดคว่ำ: ไม่ใช้ข้อมูลหน้าการ์ดจริง
+          R.draw(self.cardM(sk3, v.scl[sk3]), M4.mul(M4.translate(cx, 0.45 + lift, cz), M4.rotX(ang)), { noCast: true }); });
       } else if (game === 'sweetveg' && v) {
         R.draw(self.plateT('stack'), M4.scale(13, 1, 6.5), null);
         var skv = v.st ? Math.sin(tt * 50) * 0.2 : 0, ctv = v.st ? { tint: [0.6, 0.6, 0.7], noCast: true } : { noCast: true };
@@ -2021,9 +2064,9 @@ var Cake3D = (function () {
       if (M.chars) R.draw(M.chars[t.slot % 4], bm0, { tint: [1.18, 1.14, 1.14], emis: [0.1, 0.1, 0.1] });
       else drawCandy(R, getChar(R, t.skin || 0, (colors && colors[t.slot]) || CANDY_COL[t.slot % 4]), bm0, tt, moving, t.slot * 1.7, fx.flash ? [1.1 + 1.4 * fx.flash, 1.1 - 0.7 * fx.flash, 1.1 - 0.7 * fx.flash] : t.ice ? [0.78, 1.0, 1.35] : [1.12, 1.1, 1.1]);
       if (t.ice) R.draw(M.ice, M4.mul(M4.translate(x, y - 0.05, z), M4.mul(M4.rotY(0.4 + t.slot), M4.scale(1.0, 1.0, 1.0))), { tint: [0.9, 1.05, 1.2], emis: [0.05, 0.1, 0.16] });
-      if (t.turn) R.draw(M.marker, M4.mul(M4.translate(x, y + 1.35 + Math.sin(tt * 4) * 0.1, z), M4.mul(M4.rotY(tt * 3), M4.scale(0.35, 0.5, 0.35))), { unlit: true, noCast: true, emis: [0.25, 0.2, 0], grain: 0 });
+      if (t.turn) R.draw(M.marker, M4.mul(M4.translate(x, y + (t.skin === 6 ? 3.5 * s : 1.35) + Math.sin(tt * 4) * 0.1, z), M4.mul(M4.rotY(tt * 3), M4.scale(0.35, 0.5, 0.35))), { unlit: true, noCast: true, emis: [0.25, 0.2, 0], grain: 0 });
       var ro = Math.hypot(x, z), vis = t.idx >= TOP - 0.01 || ro < 0.5 || ((eye[0] - x) * x + (eye[2] - z) * z) / ro > 0.5;
-      if (vis && main) labels.push({ t: t, x: x, y: y + 1.2, z: z });
+      if (vis && main) labels.push({ t: t, x: x, y: y + (t.skin === 6 ? 3.4 * s : 1.2), z: z });
     });
     // พร็อพไอเทม + วงพอร์ทัล (คัตซีน)
     if (extra.props && extra.props.length) {
